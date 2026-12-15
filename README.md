@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/reference.md#iphone"><strong>Build for iOS</strong></a> &nbsp; · &nbsp;
+  <a href="https://testflight.apple.com/join/nF4tj2U8"><strong>Install on iPhone via TestFlight</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk"><strong>Download Android APK</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/yazinsai/localgpt/releases/latest/download/localGPT-server.zip"><strong>Download gateway</strong></a> &nbsp; · &nbsp;
   <a href="#connect-your-computer">Setup guide</a>
@@ -31,7 +31,7 @@ If you already use **Ollama, llama.cpp, LM Studio, or vLLM**, you're ready to co
 
 1. **Install localGPT on your phone.**
 
-   - **iOS** · [Build the iPhone app](docs/reference.md#iphone) from the latest source on a Mac with Xcode. There’s no public TestFlight or App Store download yet.
+   - **iOS** · On your iPhone, [open the public beta invitation](https://testflight.apple.com/join/nF4tj2U8) and follow the steps to install TestFlight and localGPT. You can also [build from source with Xcode](docs/reference.md#iphone).
    - **Android** · [Download the signed APK](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk) for ARM64 phones running Android 7 or newer.
 
 2. **On your computer**, start your model server and load a model. [Download the gateway](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT-server.zip) and unzip it. Open a terminal in the extracted `localGPT` folder or the root of this repository.
