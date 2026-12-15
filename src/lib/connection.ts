@@ -65,7 +65,7 @@ async function call(f: typeof fetch, url: string, init: RequestInit = {}) {
     return await f(url, { ...init, signal: init.signal ?? timeoutSignal(10000) });
   } catch {
     if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i.test(url)) {
-      throw new LlmError('On Android, localhost points to this phone. Enter your computer’s Wi-Fi or Tailscale address.', undefined, true);
+      throw new LlmError('localhost points to this phone. Enter your computer’s Wi-Fi or Tailscale address.', undefined, true);
     }
     throw new LlmError(`Can't reach ${url.replace(/^https?:\/\//, '').split('/')[0]}. Check the address and that your phone is on the same network or Tailscale.`, undefined, true);
   }

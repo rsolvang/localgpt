@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 
 import type { Attachment } from '@/lib/db';
 import { hx } from '@/lib/haptics';
+import { phoneSettings } from '@/lib/platform';
 import { toast } from '@/store/ui';
 
 /** Saves to the photo library with a toast either way; resolves true when saved. */
@@ -15,7 +16,7 @@ async function saveImageImpl(a: Attachment): Promise<boolean> {
   try {
     const { granted } = await requestPermissionsAsync(true, ['photo']);
     if (!granted) {
-      toast('Allow photo access in Android settings to save images', { kind: 'error' });
+      toast(`Allow photo access in ${phoneSettings} to save images`, { kind: 'error' });
       return false;
     }
     await Asset.create(a.uri);

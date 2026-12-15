@@ -7,6 +7,16 @@
     "icon": "./assets/images/icon.png",
     "scheme": "localgpt",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.localgpt.ios",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        },
+        "NSLocalNetworkUsageDescription": "localGPT connects to the model server on your computer over your local network."
+      }
+    },
     "android": {
       "package": "app.localgpt.android",
       "softwareKeyboardLayoutMode": "resize",
@@ -38,7 +48,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Use Face ID to open your saved private chats."
+          "faceIDPermission": "Use Face ID to unlock localGPT and open your saved private chats."
         }
       ],
       [
@@ -113,19 +123,21 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Allow localGPT to use the microphone."
+          "microphonePermission": "Allow localGPT to use the microphone.",
+          "speechRecognitionPermission": "Allow localGPT to turn your speech into text for dictation and calls."
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Allow localGPT to take photos to attach."
+          "cameraPermission": "Allow localGPT to scan the pairing QR code from your computer and take photos to attach.",
+          "photosPermission": "Allow localGPT to attach photos you pick."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow localGPT to scan the pairing QR code from your computer."
+          "cameraPermission": "Allow localGPT to scan the pairing QR code from your computer and take photos to attach."
         }
       ],
       [
@@ -148,7 +160,8 @@
           ],
           "isAccessMediaLocationEnabled": false
         }
-      ]
+      ],
+      "./plugins/withSceneLifecycle"
     ],
     "experiments": {
       "typedRoutes": true,

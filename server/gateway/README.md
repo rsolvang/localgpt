@@ -1,6 +1,6 @@
 # localGPT gateway
 
-A small server that lets the Android app use the model already running on your computer. It pairs phones with
+A small server that lets the localGPT app (Android or iPhone) use the model already running on your computer. It pairs phones with
 a single-use QR code, gives each phone its own revocable key, and forwards a fixed list of routes to your model
 server. It is one Python file (`gateway.py`) with no dependencies beyond Python 3.9. The optional `qrcode`
 package draws the QR code in the terminal. The installer uses an existing qrencode executable when available.
@@ -103,7 +103,7 @@ before enabling it. The gateway cannot restrict direct access to a separately ex
 - `devices.json` (0600): paired phones. It stores only a SHA-256 of each phone's key.
 - `gateway.log`, `gateway.pid`, and `venv/`, which holds the optional `qrcode` package.
 
-On the phone, the key is kept in SecureStore (Android Keystore) and is only sent to the gateway's address.
+On the phone, the key is kept in SecureStore (Android Keystore or the iOS Keychain) and is only sent to the gateway's address.
 
 ## Tests
 

@@ -5,7 +5,7 @@
 <h1 align="center">localGPT</h1>
 
 <p align="center">
-  <strong>Chat on your Android phone. Run the model on your own computer.</strong>
+  <strong>Chat on Android or iPhone. Run the model on your own computer.</strong>
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@ If you already use **Ollama, llama.cpp, LM Studio, or vLLM**, you're ready to co
 
 ## Connect your computer
 
-1. **On your Android phone**, [install the signed APK](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk). You'll need an ARM64 phone running Android 7 or newer.
+1. **On Android**, [install the signed APK](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk). You'll need an ARM64 phone running Android 7 or newer. **On iPhone**, [build with Xcode](docs/reference.md#iphone).
 2. **On your computer**, start your model server and load a model. [Download the gateway](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT-server.zip) and unzip it. Open a terminal in the extracted `localGPT` folder or the root of this repository.
 3. **Run the installer** with Python 3.9 or newer and a POSIX shell.
 
@@ -47,7 +47,7 @@ Try asking *"Write a haiku about a computer humming at home."* That's the prompt
 
 Skip the gateway. Enter the address your phone can reach, such as `http://192.168.1.5:11434`, and an API key if required. A trailing `/v1` is fine. Tap **Connect** to see the available models.
 
-Use **Settings → Connection** to test, change, or remove the connection. The app keeps the key in Android secure storage and sends it only to that server.
+Use **Settings → Connection** to test, change, or remove the connection. The app keeps the key in the iOS Keychain or Android secure storage and sends it only to that server.
 
 </details>
 
@@ -71,9 +71,9 @@ You only need a model server to chat. You can [add optional services](docs/refer
 
 ## Build and contribute
 
-[Build the Android app](docs/reference.md#build-and-install) · [Run the tests](docs/reference.md#development) · [Explore the source](docs/reference.md#layout)
+[Build the Android app](docs/reference.md#build-and-install) · [Build the iPhone app](docs/reference.md#iphone) · [Run the tests](docs/reference.md#development) · [Explore the source](docs/reference.md#layout)
 
-Found a bug? [Open an issue](https://github.com/yazinsai/localgpt/issues/new) with your Android version, model server, and steps to reproduce it. Leave out keys, pairing links, and private messages.
+Found a bug? [Open an issue](https://github.com/yazinsai/localgpt/issues/new) with your Android or iOS version, model server, and steps to reproduce it. Leave out keys, pairing links, and private messages.
 
 ## License
 

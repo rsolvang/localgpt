@@ -1,5 +1,5 @@
 #!/bin/sh
-# localGPT: connect the Android app to the model server already running on this machine.
+# localGPT: connect the localGPT app to the model server already running on this machine.
 #   ./install.sh                  detect the server, choose how the phone reaches it, start the gateway, show a QR code
 #   ./install.sh pair             show a new single-use pairing code
 #   ./install.sh devices|revoke ID|status|stop|start

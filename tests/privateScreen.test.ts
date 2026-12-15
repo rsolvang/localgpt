@@ -26,7 +26,9 @@ const mockAppState = { state: 'active', listeners: new Set<(state: string) => vo
 const emitState = (state: string) => { mockAppState.state = state; for (const listener of mockAppState.listeners) listener(state); };
 const mockStream = jest.fn<AsyncGenerator<unknown>, [unknown]>(async function* () { yield { type: 'content', text: 'A private reply' }; yield { type: 'done' }; });
 
-jest.mock('@/components/call/CallScreen', () => ({ CallScreen: (props: unknown) => require('react').createElement('PrivateCall', props) }));
+// The Android build, where speech-to-speech calls have their full-duplex audio module.
+jest.mock('expo', () => ({ ...jest.requireActual('expo'), requireOptionalNativeModule: (name: string) => (name === 'RealtimeAudio' ? {} : jest.requireActual('expo').requireOptionalNativeModule(name)) }));
+jest.mock('@/components/call/CallScreen',() => ({ CallScreen: (props: unknown) => require('react').createElement('PrivateCall', props) }));
 jest.mock('@/components/call/RealtimeCallScreen', () => ({ RealtimeCallScreen: (props: unknown) => require('react').createElement('PrivateRealtimeCall', props) }));
 jest.mock('expo-router', () => ({ router: { replace: (...args: unknown[]) => mockReplace(...args), push: (...args: unknown[]) => mockPush(...args), dismissTo: (...args: unknown[]) => mockDismissTo(...args) }, useLocalSearchParams: () => ({ new: 'chat' }), usePathname: () => '/private', useIsFocused: () => true, useNavigation: () => mockNavigation }));
 jest.mock('expo-local-authentication', () => ({ isEnrolledAsync: async () => true }));

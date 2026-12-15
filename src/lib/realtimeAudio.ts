@@ -23,3 +23,7 @@ declare class RealtimeAudioModule extends NativeModule<{
 
 /** Full-duplex PCM for speech-to-speech calls (modules/realtime-audio). Null where it isn't built in (iOS, Expo Go, tests). */
 export const realtimeAudio = requireOptionalNativeModule<RealtimeAudioModule>('RealtimeAudio');
+
+/** Calls use speech to speech only when it's chosen, has a URL, and this build has the audio module; otherwise the chat-model pipeline. */
+export const realtimeCalls = (s: { voiceEngine: string; speechToSpeechUrl: string }) =>
+  !!realtimeAudio && s.voiceEngine === 'realtime' && !!s.speechToSpeechUrl.trim();

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authenticate, noteTouch, useLock } from '@/components/AppLock';
 import { CallScreen } from '@/components/call/CallScreen';
 import { RealtimeCallScreen } from '@/components/call/RealtimeCallScreen';
+import { realtimeCalls } from '@/lib/realtimeAudio';
 import type { PrivateCall } from '@/components/call/PrivateCall';
 import { ChatSessionContext } from '@/components/chat/ChatSessionContext';
 import { voiceSystemPrompt } from '@/lib/context';
@@ -391,7 +392,7 @@ export function PrivateScreen({ newChat = false }: { newChat?: boolean }) {
     return () => sub.remove();
   });
   if (calling && privateCall) {
-    const Engine = useApp.getState().settings.voiceEngine === 'realtime' && useApp.getState().settings.speechToSpeechUrl.trim() ? RealtimeCallScreen : CallScreen;
+    const Engine = realtimeCalls(useApp.getState().settings) ? RealtimeCallScreen : CallScreen;
     return <ChatSessionContext.Provider value={chatSession}><View style={{ flex: 1 }}><Engine initialChatId={null} privateCall={privateCall} />{covered && <View testID="private-cover" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: c.bg, zIndex: 100 }} />}</View></ChatSessionContext.Provider>;
   }
   return (

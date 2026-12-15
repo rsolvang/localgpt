@@ -27,7 +27,9 @@ import { getServerProps, listModels, prettyModel } from '@/lib/llm';
 import { PROVIDER_LABEL, webSearch } from '@/lib/search';
 import { checkShareServer } from '@/lib/share';
 import { seedDemo } from '@/lib/seed';
+import { biometric, biometricLock } from '@/lib/platform';
 import { checkRealtime, realtimeHttpBase } from '@/lib/realtime';
+import { realtimeAudio } from '@/lib/realtimeAudio';
 import { getSecret, LOCK_AFTER, secretFor, setSecret } from '@/lib/settings';
 import { listWhisperModels, warmWhisper } from '@/lib/stt';
 import { listVoices } from '@/lib/tts';
@@ -101,6 +103,8 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const s = useApp((x) => x.settings);
   const set = useApp((x) => x.set);
+  /** speech to speech needs the full-duplex audio module, which only the Android build has */
+  const realtime = !!realtimeAudio && s.voiceEngine === 'realtime';
   const [sheet, setSheet] = useState<null | 'model' | 'voice' | 'whisperModel' | 'wipe' | 'disconnect'>(null);
   /** service URLs that the paired gateway manages: shown, tested, not edited */
   const managed = s.connection?.kind === 'gateway';
@@ -222,8 +226,8 @@ export default function SettingsScreen() {
             summary={hostOf(s.serverUrl)}
             footer={
               s.connection?.kind === 'gateway'
-                ? `Paired with your localGPT gateway${s.connection.services.length ? ` · ${s.connection.services.map((id) => SERVICES[id].label).join(', ')}` : ''}. The pairing key is kept in Android’s secure storage.`
-                : 'Connected directly to an OpenAI-compatible server. Any API key is kept in Android’s secure storage.'
+                ? `Paired with your localGPT gateway${s.connection.services.length ? ` · ${s.connection.services.map((id) => SERVICES[id].label).join(', ')}` : ''}. The pairing key is kept in this phone’s secure storage.`
+                : 'Connected directly to an OpenAI-compatible server. Any API key is kept in this phone’s secure storage.'
             }
           >
             <View>
@@ -391,7 +395,7 @@ export default function SettingsScreen() {
             summary={s.sttEngine === 'android' ? 'On device' : 'Whisper'}
             footer={
               s.sttEngine === 'android'
-                ? 'Uses Android speech recognition. Shows words live as you speak.'
+                ? 'Uses this phone’s speech recognition. Shows words live as you speak.'
                 : 'Sends recordings to your Whisper server. More accurate, no live preview.'
             }
           >
@@ -434,22 +438,22 @@ export default function SettingsScreen() {
 
           <Group
             title="Voice calls"
-            summary={s.voiceEngine === 'realtime' ? 'Speech to speech' : 'Chat model'}
+            summary={realtime ? 'Speech to speech' : 'Chat model'}
             footer={
-              s.voiceEngine === 'realtime'
+              realtime
                 ? 'One audio model hears you and talks back, so replies start almost instantly and you can talk over them. It doesn’t use your chat model, web search or the voice settings above. Calls still land in the chat.'
                 : 'Your chat model answers, with web search, using the speech to text and text to speech settings above.'
             }
           >
-            <Segmented
+            {!!realtimeAudio && <Segmented
               value={s.voiceEngine}
               onChange={(v) => set('voiceEngine', v)}
               options={[
                 { value: 'pipeline', label: 'Chat model' },
                 { value: 'realtime', label: 'Speech to speech' },
               ]}
-            />
-            {s.voiceEngine === 'realtime' && (
+            />}
+            {realtime && (
               <View>
                 <CommitField
                   label="Speech-to-speech URL"
@@ -638,9 +642,9 @@ export default function SettingsScreen() {
           <Group
             title="Privacy"
             summary={s.biometricLock ? `Locked ${lockAfterLabel(s.lockAfter).toLowerCase()}` : 'Off'}
-            footer="Asks for your fingerprint or screen lock when you open the app and after it has been in the background. Calls keep going while locked."
+            footer={`Asks for your ${biometric} or screen lock when you open the app and after it has been in the background. Calls keep going while locked.`}
           >
-            <Toggle label="Fingerprint lock" value={s.biometricLock} onChange={setBiometricLock} />
+            <Toggle label={biometricLock} value={s.biometricLock} onChange={setBiometricLock} />
             <Row label="Private chats" detail="Hold New chat for two seconds to start privately" onPress={() => router.push('/private')} />
             {s.biometricLock && (
               <View>

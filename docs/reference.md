@@ -13,7 +13,7 @@ connection, enter their URLs in Settings. Each one is off while its URL is empty
 |---|---|
 | Model server | chat (`/v1/chat/completions`, streaming), `/v1/models`, and `/props` when it's llama.cpp |
 | Kokoro-FastAPI | read-aloud and Call mode voices (`/v1/audio/speech`); otherwise the phone's own voice |
-| Whisper (speaches) | speech-to-text (`/audio/transcriptions`); otherwise Android's recognizer |
+| Whisper (speaches) | speech-to-text (`/audio/transcriptions`); otherwise the phone's recognizer |
 | EmbeddingGemma (`server/embeddings`) | semantic search of past chats; otherwise keyword search |
 | Browser agent (`server/browser-agent`) | the browse tool |
 | Code sandbox (`server/code-runner`) | the `run_code` tool: Python and shell in a per-chat workspace |
@@ -25,9 +25,9 @@ connection, enter their URLs in Settings. Each one is off while its URL is empty
   the app send photos and scanned PDF pages. Other servers don't report vision support, so the app lets you try.
 - **Image creation**: the model calls a `generate_image` tool when you ask for a picture, or tap **Image** in the
   composer. ComfyUI needs the Z-Image Turbo files (`z_image_turbo_bf16`, `qwen_3_4b`, `ae`).
-- **Speech to text**: *On device* uses Android's speech recognizer. *Whisper* records audio and uploads it.
+- **Speech to text**: *On device* uses the phone's speech recognizer. *Whisper* records audio and uploads it.
   The first Whisper request after the server starts can take about 30 s while the model loads.
-- **API keys** are kept in Android's secure storage, never in the chat database.
+- **API keys** are kept in the phone's secure storage, never in the chat database.
 - **Sharing**: *Share chat* uploads a read-only copy of the chat (messages, images, sources; not document
   contents, thinking or memories) to your share server and gives you a link. Revoke the link before deleting the chat. If the server is offline during deletion, the link can stay public.
 - **Reference past chats** and **Memory** are off on a new install. Turn them on in Settings.
@@ -141,6 +141,8 @@ The private vault uses Expo Crypto (AES-GCM), SecureStore, and a separate encryp
 
 ## Build and install
 
+### Android
+
 You need Node 22, the Android SDK, and a JDK 17 or newer. Android Studio's bundled JDK works.
 
 ```bash
@@ -163,6 +165,49 @@ adb install -r android/app/build/outputs/apk/release/app-release.apk
 
 The local build uses the debug keystore. Use a dedicated release key before distributing an APK.
 
+### iPhone
+
+Use a Mac with Node 22, Xcode and CocoaPods. We tested with Xcode 27.2.
+
+```bash
+npm install
+npx expo run:ios
+```
+
+That builds a debug app and opens it in the iOS Simulator. To build a release simulator app without Metro:
+
+```bash
+npx expo prebuild --platform ios && (cd ios && pod install)
+```
+
+```bash
+xcodebuild -workspace ios/localGPT.xcworkspace -scheme localGPT -configuration Release -sdk iphonesimulator -derivedDataPath builds/ios-derived build
+```
+
+Keep code signing on, even for the simulator: Xcode signs simulator builds locally without a team, and an unsigned
+build can't use the Keychain, so saving a connection fails.
+
+If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, run it with
+`LANG=en_US.UTF-8`. `plugins/withSceneLifecycle.js` adopts the iOS scene life cycle, which iOS 27 requires at
+launch. To run on your own iPhone, open `ios/localGPT.xcworkspace`, pick your team under Signing, and
+run it. The bundle ID is `app.localgpt.ios`; change it if your team can't use it.
+
+Paste the pairing link, scan the gateway QR code in localGPT, or type the address. iOS asks once for **Local Network**
+access the first time the app reaches a computer on your Wi-Fi; allow it, or the connection fails. Plain HTTP is
+allowed at the system level so the app can reach your own servers, and the app still asks you to trust any plain
+HTTP address outside Tailscale before it connects.
+
+Limits on iPhone:
+
+- **Background work**: Android's foreground service has no iOS equivalent. A reply, upload or import that is still
+  running when you leave the app stops once iOS suspends the app. The partial reply stays in the chat for an
+  explicit retry. Calls and read-aloud use iOS background audio instead.
+- **Voice calls**: only the *Chat model* engine. *Speech to speech* needs the full-duplex audio module
+  (`modules/realtime-audio`), which is Android-only, so the option is hidden.
+- **No call notification**: the ongoing-call notification (`modules/call-notification`) is Android-only.
+- **Sharing into localGPT** from other apps is Android-only. There is no iOS share extension.
+- **App lock** uses Face ID (or Touch ID) with your passcode as fallback.
+
 ### Development
 
 ```bash
@@ -173,7 +218,7 @@ npx expo run:android
 npm test && npx tsc --noEmit && npx expo lint && python3 -m unittest server/gateway/test_gateway.py
 ```
 
-The app installs as `app.localgpt.android` with the `localgpt://` scheme, so it sits beside other builds.
+The app installs as `app.localgpt.android` on Android or `app.localgpt.ios` on iPhone with the `localgpt://` scheme, so it sits beside other builds.
 There is no EAS project in `app.json`; run `npx eas-cli init` to add your own if you build with EAS.
 
 `npm install` runs `scripts/vendor-pdfjs.mjs`. That script generates `src/pdf/vendor/pdfjs.ts` (gitignored),

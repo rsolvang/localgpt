@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { type SharedItem, useSharedInbox } from '@/components/useShareIntake';
 import { hx } from '@/lib/haptics';
+import { biometric, biometricLock, phoneSettings } from '@/lib/platform';
 import { duressEnabled, privateStorage } from '@/lib/privateStorage';
 import { useApp } from '@/store/app';
 import { toast } from '@/store/ui';
@@ -87,7 +88,7 @@ export async function unlock() {
   ) {
     useApp.getState().set('biometricLock', false);
     open();
-    return toast('Fingerprint lock turned off: this phone has no screen lock');
+    return toast(`${biometricLock} turned off: this phone has no screen lock`);
   }
   hx.error();
   useLock.setState({ error: quiet(r.error) ? '' : r.error === 'lockout' ? 'Too many attempts. Try again in a moment.' : 'Couldn’t verify it’s you. Try again.' });
@@ -101,9 +102,9 @@ export async function setBiometricLock(on: boolean) {
     LocalAuthentication.hasHardwareAsync().catch(() => false),
     LocalAuthentication.isEnrolledAsync().catch(() => false),
   ]);
-  if (!hardware) return toast('This phone has no fingerprint sensor', { kind: 'error' });
-  if (!enrolled) return toast('Add a fingerprint in Android settings first', { kind: 'error' });
-  const r = await authenticate('Turn on fingerprint lock');
+  if (!hardware) return toast(`This phone has no ${biometric} sensor`, { kind: 'error' });
+  if (!enrolled) return toast(`Set up ${biometric} in ${phoneSettings} first`, { kind: 'error' });
+  const r = await authenticate(`Turn on ${biometric} lock`);
   if (!r.success) {
     if (!quiet(r.error)) toast(r.error === 'lockout' ? 'Too many attempts. Try again in a moment.' : 'Couldn’t verify it’s you', { kind: 'error' });
     return;
@@ -190,7 +191,7 @@ export function AppLock() {
               localGPT is locked
             </Text>
             <Text style={[t.small, { color: error ? c.danger : c.textMuted, textAlign: 'center' }]} accessibilityLiveRegion="polite">
-              {error || 'Use your fingerprint or screen lock to continue.'}
+              {error || `Use your ${biometric} or screen lock to continue.`}
             </Text>
             <PressableScale
               haptic="tick"

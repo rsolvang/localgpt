@@ -3,7 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check, ChevronLeft, ClipboardPaste, QrCode, ShieldAlert } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,14 +14,13 @@ import { withBackgroundWork } from '@/lib/chatBackground';
 import { type ConnectionProfile, detectKind, needsTrust, normalizeServerUrl, pairDevice, parsePairLink, SERVICES, testConnection, type TestResult } from '@/lib/connection';
 import { hx } from '@/lib/haptics';
 import { prettyModel } from '@/lib/llm';
+import { deviceName, phoneSettings } from '@/lib/platform';
 import { useApp } from '@/store/app';
 import { useTheme } from '@/theme/useTheme';
 
 /** Tested and ready to save; the secret lives only in memory until the user saves. */
 type Ready = { profile: ConnectionProfile; secret: string; result: TestResult };
 type Phase = { kind: 'form' } | { kind: 'scan' } | { kind: 'busy'; text: string } | { kind: 'ready'; ready: Ready };
-
-const deviceName = () => String((Platform.constants as { Model?: string }).Model ?? 'Android phone');
 
 function Button({ label, onPress, primary, disabled, icon: Icon }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; icon?: typeof QrCode }) {
   const { c, t } = useTheme();
@@ -144,7 +143,7 @@ export default function ConnectScreen() {
   const startScan = async () => {
     setError('');
     const p = permission?.granted ? permission : await requestPermission();
-    if (!p.granted) return setError('Camera access is off. Allow it in Android settings, or paste the link from your computer below.');
+    if (!p.granted) return setError(`Camera access is off. Allow it in ${phoneSettings}, or paste the link from your computer below.`);
     scanned.current = false;
     setPhase({ kind: 'scan' });
   };
