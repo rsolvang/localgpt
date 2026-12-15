@@ -5,10 +5,11 @@
 <h1 align="center">localGPT</h1>
 
 <p align="center">
-  <strong>Chat on Android or iPhone. Run the model on your own computer.</strong>
+  <strong>Chat on iOS and Android. Run the model on your own computer.</strong>
 </p>
 
 <p align="center">
+  <a href="docs/reference.md#iphone"><strong>Build for iOS</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk"><strong>Download Android APK</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/yazinsai/localgpt/releases/latest/download/localGPT-server.zip"><strong>Download gateway</strong></a> &nbsp; · &nbsp;
   <a href="#connect-your-computer">Setup guide</a>
@@ -17,7 +18,7 @@
 <p align="center">
   <img src="docs/images/connect.png" width="29%" alt="Connect your server by scanning a QR code or entering a server address">
   &nbsp;
-  <img src="docs/images/home.png" width="29%" alt="Start a conversation with Qwen3 4B, attach a file, or start a voice call">
+  <img src="docs/images/iphone.png" width="29%" alt="New chat on iPhone with a local Qwen model selected">
   &nbsp;
   <img src="docs/images/chat.png" width="29%" alt="Qwen3 4B replies with a haiku about a computer humming at home">
 </p>
@@ -28,7 +29,11 @@ If you already use **Ollama, llama.cpp, LM Studio, or vLLM**, you're ready to co
 
 ## Connect your computer
 
-1. **On Android**, [install the signed APK](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk). You'll need an ARM64 phone running Android 7 or newer. **On iPhone**, [build with Xcode](docs/reference.md#iphone).
+1. **Install localGPT on your phone.**
+
+   - **iOS** · [Build the iPhone app](docs/reference.md#iphone) from the latest source on a Mac with Xcode. There’s no public TestFlight or App Store download yet.
+   - **Android** · [Download the signed APK](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk) for ARM64 phones running Android 7 or newer.
+
 2. **On your computer**, start your model server and load a model. [Download the gateway](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT-server.zip) and unzip it. Open a terminal in the extracted `localGPT` folder or the root of this repository.
 3. **Run the installer** with Python 3.9 or newer and a POSIX shell.
 
@@ -66,6 +71,8 @@ See the [gateway guide](server/gateway/README.md) for custom addresses, API keys
 - **Work with files.** Summarize a PDF, ask about a photo with a vision model, or copy code from a streaming reply.
 - **Find a conversation.** Organize chats in folders and search their full text. Memory and **Reference past chats** are off by default.
 - **Keep a chat separate.** Hold **New chat** for two seconds. [Private chats](docs/reference.md#private-chats-and-automatic-history) stay out of regular search and memory learning. Your model server still receives the messages.
+
+Both platforms use the same gateway. See [iOS limits](docs/reference.md#ios-limits) for background replies, voice calls and sharing.
 
 You only need a model server to chat. You can [add optional services](docs/reference.md#model-server-and-optional-services) for web search, image generation, Python, and more. External services receive the requests you send them.
 

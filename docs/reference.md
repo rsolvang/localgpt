@@ -167,7 +167,24 @@ The local build uses the debug keystore. Use a dedicated release key before dist
 
 ### iPhone
 
-Use a Mac with Node 22, Xcode and CocoaPods. We tested with Xcode 27.2.
+Use a Mac with Node 22, Xcode and CocoaPods. We tested with Xcode 27.2 on an iPhone 17 simulator. Start with the latest source from the main branch.
+
+```bash
+git clone https://github.com/yazinsai/localgpt.git
+cd localgpt
+```
+
+To run on your own iPhone, connect it to the Mac and run these commands from the repository root.
+
+```bash
+npm install
+npx expo prebuild --platform ios
+open ios/localGPT.xcworkspace
+```
+
+In Xcode, select the localGPT target, choose your team under **Signing & Capabilities**, select your iPhone as the destination and click **Run**. If your team can’t use `app.localgpt.ios`, choose a unique bundle identifier.
+
+For the simulator, run these commands instead.
 
 ```bash
 npm install
@@ -189,15 +206,14 @@ build can't use the Keychain, so saving a connection fails.
 
 If `pod install` fails with `Unicode Normalization not appropriate for ASCII-8BIT`, run it with
 `LANG=en_US.UTF-8`. `plugins/withSceneLifecycle.js` adopts the iOS scene life cycle, which iOS 27 requires at
-launch. To run on your own iPhone, open `ios/localGPT.xcworkspace`, pick your team under Signing, and
-run it. The bundle ID is `app.localgpt.ios`; change it if your team can't use it.
+launch.
 
 Paste the pairing link, scan the gateway QR code in localGPT, or type the address. iOS asks once for **Local Network**
 access the first time the app reaches a computer on your Wi-Fi; allow it, or the connection fails. Plain HTTP is
 allowed at the system level so the app can reach your own servers, and the app still asks you to trust any plain
 HTTP address outside Tailscale before it connects.
 
-Limits on iPhone:
+#### iOS limits
 
 - **Background work**: Android's foreground service has no iOS equivalent. A reply, upload or import that is still
   running when you leave the app stops once iOS suspends the app. The partial reply stays in the chat for an
@@ -212,6 +228,7 @@ Limits on iPhone:
 
 ```bash
 npx expo run:android
+npx expo run:ios  # macOS only
 ```
 
 ```bash
