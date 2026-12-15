@@ -1,0 +1,29 @@
+services:
+  embeddings:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:c0a11067c72bb1eb330b8bddbf9869274c195e596bf4fae55fd527102e644b85
+    container_name: localgpt-embeddings
+    ports:
+      - 127.0.0.1:9300:9300
+    restart: unless-stopped
+    mem_limit: 3g
+    cpus: 4
+    volumes:
+      - ./models:/models:ro
+    command:
+      - --model
+      - /models/embeddinggemma-300M-Q8_0.gguf
+      - --alias
+      - embeddinggemma-300M
+      - --embeddings
+      - --host
+      - 0.0.0.0
+      - --port
+      - '9300'
+      - --ctx-size
+      - '2048'
+      - --batch-size
+      - '2048'
+      - --ubatch-size
+      - '2048'
+      - --threads
+      - '4'

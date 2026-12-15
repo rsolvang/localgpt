@@ -1,0 +1,5 @@
+fastapi==0.118.*
+uvicorn==0.37.*
+python-multipart==0.0.*
+jupyter_client==8.*
+pillow==11.*

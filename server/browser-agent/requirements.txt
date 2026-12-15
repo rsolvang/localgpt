@@ -1,0 +1,5 @@
+fastapi==0.118.*
+uvicorn==0.37.*
+httpx==0.28.*
+patchright==1.63.*
+pillow==11.*

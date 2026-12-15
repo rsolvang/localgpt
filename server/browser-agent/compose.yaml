@@ -1,0 +1,19 @@
+services:
+  browser-agent:
+    build: .
+    container_name: localgpt-browser-agent
+    # host network: reaches llama-server on 127.0.0.1:11434, and serves on 127.0.0.1:9100 for `tailscale serve`
+    network_mode: host
+    # xvfb-run hangs as PID 1, and Chrome leaves zombies without a reaper
+    init: true
+    shm_size: 1gb
+    restart: unless-stopped
+    environment:
+      LLM_URL: ${LLM_URL:-http://127.0.0.1:11434}
+      TZ: ${TZ:-UTC}
+      BLOCKED_DOMAINS: ${BLOCKED_DOMAINS:-}
+      # desktop browser window (CSS px), and the width of the screenshots the model gets
+      WINDOW: ${WINDOW:-1280,900}
+      MODEL_WIDTH: ${MODEL_WIDTH:-1024}
+    volumes:
+      - ./data:/data

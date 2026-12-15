@@ -1,0 +1,20 @@
+services:
+  code-runner:
+    build: .
+    container_name: localgpt-code-runner
+    # only on localhost; `tailscale serve --tcp 9200` puts it on the tailnet
+    ports:
+      - 127.0.0.1:9200:9200
+    # reaps the kernels' and shell commands' children
+    init: true
+    restart: unless-stopped
+    mem_limit: ${MEM_LIMIT:-6g}
+    cpus: ${CPUS:-4}
+    pids_limit: 1024
+    environment:
+      TZ: ${TZ:-UTC}
+      RUN_TIMEOUT_S: ${RUN_TIMEOUT_S:-120}
+      KERNEL_IDLE_S: ${KERNEL_IDLE_S:-1800}
+      KEEP_DAYS: ${KEEP_DAYS:-14}
+    volumes:
+      - ./data:/work
