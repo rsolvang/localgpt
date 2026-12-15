@@ -1,220 +1,79 @@
-# localGPT
+<p align="center">
+  <img src="assets/images/icon.png" width="80" alt="">
+</p>
 
-A ChatGPT-style Android app for the model you already run on your own computer: Ollama, llama.cpp, LM Studio,
-vLLM or any other OpenAI-compatible server. Streaming chat with markdown and code, web search (Linkup, Exa or
-Firecrawl, with your key), folders and full-text search, image and document attachments, dictation, read-aloud,
-and a hands-free Call mode.
+<h1 align="center">localGPT</h1>
+
+<p align="center">
+  <strong>Chat on your Android phone. Run the model on your own computer.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk"><strong>Download Android APK</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/yazinsai/localgpt/releases/latest/download/localGPT-server.zip"><strong>Download gateway</strong></a> &nbsp; · &nbsp;
+  <a href="#connect-your-computer">Setup guide</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/connect.png" width="29%" alt="Connect your server by scanning a QR code or entering a server address">
+  &nbsp;
+  <img src="docs/images/home.png" width="29%" alt="Start a conversation with Qwen3 4B, attach a file, or start a voice call">
+  &nbsp;
+  <img src="docs/images/chat.png" width="29%" alt="Qwen3 4B replies with a haiku about a computer humming at home">
+</p>
+
+I built localGPT because I wanted the ChatGPT experience on my phone with a model running on my own hardware.
+
+If you already use **Ollama, llama.cpp, LM Studio, or vLLM**, you're ready to connect. Other OpenAI-compatible servers work too.
 
 ## Connect your computer
 
-1. [Download the signed Android APK](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk) on your ARM64 phone and install it. You can also [build from source](#build-and-install).
-2. Start your model server and load a model. On that computer, [download the gateway](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT-server.zip), unzip it and open a terminal in the extracted localGPT folder. You'll need Python 3.9+ and a POSIX shell.
-3. Run the installer. If you already cloned this repo, run it from the repository root.
+1. **On your Android phone**, [install the signed APK](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT.apk). You'll need an ARM64 phone running Android 7 or newer.
+2. **On your computer**, start your model server and load a model. [Download the gateway](https://github.com/yazinsai/localgpt/releases/latest/download/localGPT-server.zip) and unzip it. Open a terminal in the extracted `localGPT` folder or the root of this repository.
+3. **Run the installer** with Python 3.9 or newer and a POSIX shell.
 
-```bash
-./install.sh
-```
+   ```sh
+   ./install.sh
+   ```
 
-It finds the model server, asks how your phone reaches the computer (Tailscale, Wi-Fi, or your own HTTPS
-address), starts a small gateway, and shows a QR code. Open the app and tap **Scan QR code** or **Paste pairing link**. The app tests the
-connection and lets you pick a model before it saves anything. Details, flags and limitations are in
-[server/gateway/README.md](server/gateway/README.md).
+   The installer finds your model server and asks how your phone will reach it. Choose Tailscale or your own HTTPS address for encryption. Plain HTTP on Wi-Fi exposes messages and credentials to anyone who can intercept the traffic.
 
-You can also skip the gateway and connect straight to a server: type its address (for example
-`http://192.168.1.5:11434` or `http://100.x.y.z:1234/v1`) and an API key if it needs one. Plain HTTP outside
-Tailscale asks you to confirm that you trust the network.
+4. **Open localGPT** and tap **Scan QR code**. Scan the code in your terminal, or tap **Paste pairing link**. If prompted, tap **Connect**. Choose a model and tap **Save and start chatting**.
 
-The device key or API key is kept in Android's secure storage and is only sent to that server's address.
-Change or remove the connection in **Settings → Connection**.
+Try asking *"Write a haiku about a computer humming at home."* That's the prompt in the screenshots above.
 
-## What it talks to
+<details>
+<summary><strong>Already have a server URL?</strong></summary>
 
-Everything is optional except the model server. Services the gateway offers are set up for you; for a direct
-connection, enter their URLs in Settings. Each one is off while its URL is empty.
+Skip the gateway. Enter the address your phone can reach, such as `http://192.168.1.5:11434`, and an API key if required. A trailing `/v1` is fine. Tap **Connect** to see the available models.
 
-| Service | Used for |
-|---|---|
-| Model server | chat (`/v1/chat/completions`, streaming), `/v1/models`, and `/props` when it's llama.cpp |
-| Kokoro-FastAPI | read-aloud and Call mode voices (`/v1/audio/speech`); otherwise the phone's own voice |
-| Whisper (speaches) | speech-to-text (`/audio/transcriptions`); otherwise Android's recognizer |
-| EmbeddingGemma (`server/embeddings`) | semantic search of past chats; otherwise keyword search |
-| Browser agent (`server/browser-agent`) | the browse tool |
-| Code sandbox (`server/code-runner`) | the `run_code` tool: Python and shell in a per-chat workspace |
-| ComfyUI | image creation with Z-Image Turbo (`/prompt`, `/ws` for live previews, `/view`) |
-| Linkup / Exa / Firecrawl | web search, with your API key |
-| Share server (`server/share`) | public read-only links to chats, only when you share one |
+Use **Settings → Connection** to test, change, or remove the connection. The app keeps the key in Android secure storage and sends it only to that server.
 
-- **llama-server**: start it with `--jinja` so the model can call tools. A vision model (with its mmproj) lets
-  the app send photos and scanned PDF pages. Other servers don't report vision support, so the app lets you try.
-- **Image creation**: the model calls a `generate_image` tool when you ask for a picture, or tap **Image** in the
-  composer. ComfyUI needs the Z-Image Turbo files (`z_image_turbo_bf16`, `qwen_3_4b`, `ae`).
-- **Speech to text**: *On device* uses Android's speech recognizer. *Whisper* records audio and uploads it.
-  The first Whisper request after the server starts can take about 30 s while the model loads.
-- **API keys** are kept in Android's secure storage, never in the chat database.
-- **Sharing**: *Share chat* uploads a read-only copy of the chat (messages, images, sources; not document
-  contents, thinking or memories) to your share server and gives you a link. Revoke the link before deleting the chat. If the server is offline during deletion, the link can stay public.
-- **Reference past chats** and **Memory** are off on a new install. Turn them on in Settings.
+</details>
 
-## Background work
+<details>
+<summary><strong>Need a new code or help reconnecting?</strong></summary>
 
-Ordinary Android operations use a shared foreground service for their full lifetime:
-message saving and preparation, generation and tool calls, imports/PDF processing,
-image preparation, audio transcription (including queued clips), sharing/revoking links,
-manual browser sessions, history indexing, conversation titles, memory extraction,
-and service connection checks.
-Completion, errors and cancellation release each operation independently. Native
-services keep a headless JS task active so React Native does not pause polling, retry,
-and speech-detection timers when the activity loses focus. This task performs no
-work itself and ends with the service. The service
-shows a quiet notification with the current activity and holds a partial wake lock for
-up to 30 minutes. No screen wake lock is needed for these operations.
+Each code works once and expires after 10 minutes. Run `./install.sh pair` for a fresh code. After restarting your computer, start your model server and run `./install.sh start` to bring the gateway back online.
 
-Read-aloud holds playback protection across sentence synthesis and playback, enables
-Expo Audio's lock-screen controls for sustained Android playback, and aborts pending
-synthesis when stopped. Ordinary composer dictation uses microphone protection;
-Whisper requests background recording notification permission. Calls start their
-microphone foreground service before connecting and hold a bounded CPU wake lock.
+See the [gateway guide](server/gateway/README.md) for custom addresses, API keys, and device revocation.
 
-A disconnected ComfyUI status poll follows the same prompt until its deadline instead
-of cancelling or resubmitting it. Browser and code tools follow their existing server
-jobs; result downloads retry bounded reads. Generation/tool-start requests are never
-automatically replayed. Returning to the app does not regenerate a failed response;
-partial output remains available for an explicit retry. Cancelled or unmounted
-microphone/transcription sessions discard late results.
+</details>
 
-Rebuild the Android app to include the local services; Expo Go and older APKs cannot
-provide this protection. Force-stopping the app, losing the network, Android service
-limits, and microphone/audio interruptions by the OS can still interrupt work. This
-is Android support; iOS needs server-owned durable turns during suspension. Private
-chat locking and cancellation remain in place; existing lifecycle regression tests
-cover backgrounding, native picker exceptions, and private calls.
+## What you can do
 
-## Code sandbox
+- **Talk hands-free.** Dictate a question, listen to a reply, or start a voice call.
+- **Work with files.** Summarize a PDF, ask about a photo with a vision model, or copy code from a streaming reply.
+- **Find a conversation.** Organize chats in folders and search their full text. Memory and **Reference past chats** are off by default.
+- **Keep a chat separate.** Hold **New chat** for two seconds. [Private chats](docs/reference.md#private-chats-and-automatic-history) stay out of regular search and memory learning. Your model server still receives the messages.
 
-The model gets a `run_code` tool when Settings → Code has a URL. It runs Python in a Jupyter kernel per chat
-(variables and files carry over between calls) or a bash command, in `server/code-runner`. The system prompt tells
-the model to use it on its own for exact math, dates, statistics, data analysis, charts, reading or making files, and
-checking code, and not for facts, opinions or writing. Files the user attached in the chat are copied into the
-workspace first. The chat shows the code, live output, charts (`plt.show()`), and every file the run wrote as a
-download card.
+You only need a model server to chat. You can [add optional services](docs/reference.md#model-server-and-optional-services) for web search, image generation, Python, and more. External services receive the requests you send them.
 
-Run it on the computer next to the model server, and let the gateway expose it (`./install.sh --services code`):
+## Build and contribute
 
-```bash
-cd server/code-runner && docker compose up -d --build
-```
+[Build the Android app](docs/reference.md#build-and-install) · [Run the tests](docs/reference.md#development) · [Explore the source](docs/reference.md#layout)
 
-The container has numpy, pandas, scipy, scikit-learn, matplotlib, openpyxl, python-docx, reportlab and more, plus
-node, ffmpeg and sqlite3. It has internet access (so `pip install` works) but can't reach the host's own services.
-Limits: 6 GB of RAM and 4 CPUs (`MEM_LIMIT`, `CPUS`), 120 s per run by default (the model can ask for up to 600 s),
-kernels stop after 30 minutes idle (files stay), workspaces are deleted after 14 days or with their chat.
-
-## Share server
-
-A Cloudflare Worker with an R2 bucket in `server/share`. It stores snapshots and renders them as pages at `/s/<id>`.
-Deploy it with the [`cf` CLI](https://developers.cloudflare.com/cf/):
-
-```bash
-cd server/share && npm install
-cf r2 buckets create-by-name local-gpt-shares
-printf '{"SHARE_TOKEN":"%s"}' "$(openssl rand -hex 24)" > .secrets.json
-cf deploy --secrets-file .secrets.json
-```
-
-Enter the Worker URL and the token in Settings → Sharing. They are not built into the app.
-
-Run it locally with `npx vite` (token from `.dev.vars`: `SHARE_TOKEN=devtoken`).
-
-## Private chats and automatic history
-
-Private chats are available inside **Settings → Privacy**. Hold either **New chat** button
-for two seconds to start a new private conversation without a fingerprint prompt. It sends
-messages and streams replies using the same ChatFlow surface and agent/tool implementations
-as regular chats, with an incognito dark theme. Browser, Python, web search, files, images,
-message editing, retries, and both Call mode engines work through a private storage adapter.
-Call transcripts stay encrypted in the private vault; leaving the app or locking the private
-section ends a private call. New chats
-save only their own session and do not unlock previous chats. Opening saved private chats
-requires a fingerprint or Face ID, with no device passcode fallback.
-
-Private chats use conversation context only from other private chats within an authenticated
-private-space session. They can read saved memories when memory is enabled, but never create,
-update or delete memories and never search regular conversations.
-They are excluded from ordinary search, history retrieval, sharing and memory learning. Legacy
-notes from early builds remain readable as private chats; their text is preserved. Legacy links
-to regular chats or memories are ignored. There is no thoughts or capture interface. Hold a compact list row for Rename/Delete; hold
-the chat header to rename it. Individual deletion removes that chat and its private files.
-Private attachments and tool outputs are kept outside the normal attachment directory and
-removed by private deletion or hold-to-clear.
-
-In **Private settings**, enable **hold-to-clear**. Holding Back for two seconds, even on the
-locked screen, permanently erases the local encryption key and opens New Chat. When the whole
-app is locked, hold its lock icon instead; the app stays locked. There is no confirmation or
-undo. Clearing cannot erase server logs or copies outside this device.
-
-With **Reference past chats** enabled (off by default), ordinary chats automatically receive relevant
-excerpts from earlier ordinary conversations and uploaded transcripts before the first reply.
-No manual linking or additional menu is needed. Keyword ranking and EmbeddingGemma cosine
-search are fused; context is bounded, dated and labelled by speaker. The embedding service is
-`server/embeddings`, reached through the gateway or at the URL set in Settings. Existing chats index incrementally;
-new/edited text is searchable while vectors catch up. Outages fall back to local keyword search.
-Edits/deletes invalidate indexed chunks. Private text/vectors never enter that ordinary index.
-
-Daily walk recordings are an ordinary use case. Dictate or attach a transcript and ask the
-assistant for the response you want, such as a brief summary and action bullets. There is no
-special recording/capture mode; normal memory preferences remain available in regular chats.
-
-Embedding deployment and evaluation: [server/embeddings/README.md](server/embeddings/README.md).
-The private vault uses Expo Crypto (AES-GCM), SecureStore, and a separate encrypted-payload DB.
-
-## Build and install
-
-You need Node 22, the Android SDK, and a JDK 17 or newer. Android Studio's bundled JDK works.
-
-```bash
-npm install
-```
-
-```bash
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ANDROID_HOME=~/Library/Android/sdk
-```
-
-```bash
-npx expo prebuild --platform android && (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a)
-```
-
-Install on a phone connected over USB or wireless debugging:
-
-```bash
-adb install -r android/app/build/outputs/apk/release/app-release.apk
-```
-
-The local build uses the debug keystore. Use a dedicated release key before distributing an APK.
-
-### Development
-
-```bash
-npx expo run:android
-```
-
-```bash
-npm test && npx tsc --noEmit && npx expo lint && python3 -m unittest server/gateway/test_gateway.py
-```
-
-The app installs as `app.localgpt.android` with the `localgpt://` scheme, so it sits beside other builds.
-There is no EAS project in `app.json`; run `npx eas-cli init` to add your own if you build with EAS.
-
-`npm install` runs `scripts/vendor-pdfjs.mjs`. That script generates `src/pdf/vendor/pdfjs.ts` (gitignored),
-which holds pdf.js as strings for the hidden WebView that reads PDFs.
-
-## Layout
-
-- `src/app` – screens (Expo Router): `connect` (first run), new chat, `c/[id]`, `settings`, `call/[id]`
-- `server/gateway` – the pairing gateway that `./install.sh` runs on your computer
-- `src/lib` – logic with no UI: streaming client, agent/tool loop, SQLite + FTS5, search, context building,
-  TTS queue, VAD, STT, attachment extraction. Most of it is unit-tested in `tests/`.
-- `src/components` – chat, composer, drawer, call, attachments, and UI primitives
-- `src/store` – zustand stores: settings and chat list, messages and live streams, toasts
+Found a bug? [Open an issue](https://github.com/yazinsai/localgpt/issues/new) with your Android version, model server, and steps to reproduce it. Leave out keys, pairing links, and private messages.
 
 ## License
 
