@@ -80,7 +80,7 @@ You only need a model server to chat. You can [add optional services](docs/refer
 
 [Build the Android app](docs/reference.md#build-and-install) · [Build the iPhone app](docs/reference.md#iphone) · [Run the tests](docs/reference.md#development) · [Explore the source](docs/reference.md#layout)
 
-Found a bug? [Open an issue](https://github.com/yazinsai/localgpt/issues/new) with your Android or iOS version, model server, and steps to reproduce it. Leave out keys, pairing links, and private messages.
+Found a bug? [Open an issue](https://github.com/yazinsai/localgpt/issues/new) with your Android or iOS version, model server, and steps to reproduce it. Leave out keys, pairing links, and private messages. See [Privacy](PRIVACY.md) for where your data goes.
 
 ## License
 
