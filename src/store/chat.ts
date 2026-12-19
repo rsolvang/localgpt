@@ -91,6 +91,10 @@ export interface SendOpts {
   call?: boolean;
   /** extra listener for live updates (Call mode feeds TTS from this) */
   onUpdate?: (u: TurnUpdate) => void;
+  /** a new chat's title, kept instead of a generated one */
+  title?: string;
+  /** started by the model's start_chat tool: its reply can't start chats itself */
+  spawned?: boolean;
 }
 
 /** Stores a user message, then streams a reply unless this is context-only capture. */
@@ -106,7 +110,7 @@ async function sendMessageImpl(o: SendOpts): Promise<{ chatId: string; done: Pro
   const created = !chatId;
   if (!chatId) {
     // provisional title from the message itself; replaced by a generated one after the first reply
-    chatId = (await q.createChat(db(), { model: settings().model, title: draftTitle(o.text, o.drafts) })).id;
+    chatId = (await q.createChat(db(), { model: settings().model, title: o.title?.trim() || draftTitle(o.text, o.drafts) })).id;
     await useApp.getState().refreshChats();
   }
   // offline: keep the message and send it when the connection returns (Call mode needs an answer now, so it just fails)
@@ -130,11 +134,11 @@ async function sendMessageImpl(o: SendOpts): Promise<{ chatId: string; done: Pro
     return { chatId, done: Promise.resolve() };
   }
   if (queued) return { chatId, done: Promise.resolve() };
-  const done = runAssistant(chatId, { forceSearchQuery: o.forceSearch ? o.text.trim() || undefined : undefined, call: o.call, onUpdate: o.onUpdate, nameChat: created });
+  const done = runAssistant(chatId, { forceSearchQuery: o.forceSearch ? o.text.trim() || undefined : undefined, call: o.call, onUpdate: o.onUpdate, nameChat: created && !o.title?.trim(), spawned: o.spawned });
   return { chatId, done };
 }
 
-type AssistantOpts = { forceSearchQuery?: string; call?: boolean; onUpdate?: (u: TurnUpdate) => void; nameChat?: boolean };
+type AssistantOpts = { forceSearchQuery?: string; call?: boolean; onUpdate?: (u: TurnUpdate) => void; nameChat?: boolean; spawned?: boolean };
 
 async function runAssistant(chatId: string, o: AssistantOpts): Promise<void> {
   // Start while the user is still in front of the app, before asynchronous context/storage work.
@@ -212,7 +216,7 @@ async function produceReply(
     final = { status: 'error', error: 'Image creation is off. Add your ComfyUI URL in Settings.', meta: { errorKind: 'image' } };
   } else {
     const mem = s.memory ? '\n\n' + (await memorySection(db())) : '';
-    const baseSystem = systemPrompt({ custom: s.systemPrompt, date: new Date(), searchEnabled: searchOn, fetchEnabled: s.searchProvider !== 'off', imageEnabled: imageOn, browseEnabled: browseOn, codeEnabled: codeOn, pastChats: s.pastChats, manageChats: true, call: !!o.call }) + mem;
+    const baseSystem = systemPrompt({ custom: s.systemPrompt, date: new Date(), searchEnabled: searchOn, fetchEnabled: s.searchProvider !== 'off', imageEnabled: imageOn, browseEnabled: browseOn, codeEnabled: codeOn, pastChats: s.pastChats, manageChats: true, startChat: !o.spawned, call: !!o.call }) + mem;
     let recalled = '';
     if (s.pastChats) {
       const embeddings = chatEmbeddings(s.embeddingUrl);
@@ -254,6 +258,11 @@ async function produceReply(
           search: async (query, speaker) => formatPastChats(query, await searchPastChats(db(), query, chatId, 8, speaker)),
           read: (id) => readChat(db(), id),
           list: (lo) => listChats(db(), { ...lo, excludeChatId: chatId }),
+          // a chat the model started can't start more
+          start: o.spawned ? undefined : async ({ message, title }) => {
+            const started = await sendMessage({ chatId: null, text: message, title, spawned: true });
+            return `Started "${(await q.getChat(db(), started.chatId))?.title ?? title ?? 'New chat'}" (chat:${started.chatId}). Its reply is being written in the background.`;
+          },
         } : null,
         imageSources: (args) => { const refs = attached.length ? attached : editSource ? [editSource] : []; const sources = args.edit || mustEdit ? refs : undefined; mustEdit = false; return sources; },
       }),

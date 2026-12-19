@@ -1,12 +1,12 @@
 import type { Attachment, Message } from './db';
 import type { ApiMessage, ContentPart } from './llm';
-import { MANAGE_CHATS_PROMPT, PAST_CHATS_PROMPT } from './pastChats';
+import { MANAGE_CHATS_PROMPT, PAST_CHATS_PROMPT, START_CHAT_PROMPT } from './pastChats';
 
 export const estimateTokens = (s: string) => Math.ceil(s.length / 4);
 
 const fmtDate = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-export function systemPrompt(o: { custom: string; date: Date; searchEnabled: boolean; fetchEnabled?: boolean; imageEnabled?: boolean; browseEnabled?: boolean; codeEnabled?: boolean; pastChats?: boolean; manageChats?: boolean; call: boolean }) {
+export function systemPrompt(o: { custom: string; date: Date; searchEnabled: boolean; fetchEnabled?: boolean; imageEnabled?: boolean; browseEnabled?: boolean; codeEnabled?: boolean; pastChats?: boolean; manageChats?: boolean; startChat?: boolean; call: boolean }) {
   const parts = [o.custom.trim() || 'You are a helpful, precise assistant. Use Markdown when it helps readability.', `Today is ${fmtDate(o.date)}.`];
   if (o.searchEnabled)
     parts.push(
@@ -30,6 +30,7 @@ export function systemPrompt(o: { custom: string; date: Date; searchEnabled: boo
     );
   if (o.pastChats) parts.push(PAST_CHATS_PROMPT);
   if (o.pastChats && o.manageChats) parts.push(MANAGE_CHATS_PROMPT);
+  if (o.pastChats && o.startChat) parts.push(START_CHAT_PROMPT);
   if (!o.call)
     parts.push(
       'When the user wants something runnable or visual (a web page, game, tool, chart, diagram, UI mockup), write it as ONE complete code block and the app shows it as a live preview: ```html for a self-contained page (inline CSS and JS), or ```jsx for a single React component with `export default` (only React is importable; style with inline styles or a <style> element). Add a title after the language when useful, like ```html title="Snake game".' +

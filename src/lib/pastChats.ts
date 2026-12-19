@@ -57,14 +57,35 @@ export const LIST_CHATS_TOOL: ToolDef = {
   },
 };
 
+export const START_CHAT_TOOL: ToolDef = {
+  type: 'function',
+  function: {
+    name: 'start_chat',
+    description:
+      'Starts a separate new chat with a first message from you and gets its reply in the background, while this chat stays open. The new chat cannot see this one, so `message` must carry every detail it needs. Returns the new chat\'s title and id.',
+    parameters: {
+      type: 'object',
+      properties: {
+        message: { type: 'string', description: 'The complete first message of the new chat, with all needed context' },
+        title: { type: 'string', description: 'A short title for the new chat' },
+      },
+      required: ['message'],
+    },
+  },
+};
+
 export const MANAGE_CHATS_PROMPT =
   "You also have read_chat and list_chats. After search_past_chats finds a relevant chat, call read_chat with its id when the excerpts aren't enough, e.g. to summarize or continue that chat. Use list_chats when the user asks what they were doing or talking about recently, or for a chat by its title.";
+
+export const START_CHAT_PROMPT =
+  'You have a start_chat tool. Use it only when the user asks to spin off or start a new chat (or clearly wants a separate thread), never on your own. Put everything the new chat needs in its message, since it cannot see this conversation. Then link it as [its title](chat:ID).';
 
 /** What the model can do with the user's chats. Each tool is offered only when its method is present. */
 export interface ChatTools {
   search: (q: string, speaker: PastChatSpeaker) => Promise<string>;
   read?: (id: string) => Promise<string>;
   list?: (o: { limit?: number; query?: string }) => Promise<string>;
+  start?: (o: { message: string; title?: string }) => Promise<string>;
 }
 
 export type PastChatSpeaker = 'user' | 'assistant' | 'all';

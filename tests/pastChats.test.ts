@@ -1,6 +1,6 @@
 import { runTurn } from '../src/lib/agent';
 import * as q from '../src/lib/db';
-import { capTranscript, formatPastChats, LIST_CHATS_TOOL, listChats, PAST_CHATS_TOOL, parsePastChatSpeaker, READ_CHAT_TOOL, readChat, searchPastChats } from '../src/lib/pastChats';
+import { capTranscript, formatPastChats, LIST_CHATS_TOOL, listChats, PAST_CHATS_TOOL, parsePastChatSpeaker, READ_CHAT_TOOL, readChat, searchPastChats, START_CHAT_TOOL } from '../src/lib/pastChats';
 import { memoryDb } from './fakes/sqlite';
 
 let db: q.DB;
@@ -168,6 +168,7 @@ test('agent offers a tool per chat method and parses truncated arguments', async
     [{ type: 'tool_calls', calls: [
       { id: 'r', type: 'function', function: { name: 'read_chat', arguments: '{"id":"paris"}' } },
       { id: 'l', type: 'function', function: { name: 'list_chats', arguments: '{"limit": 5, "query":"tri' } },
+      { id: 's', type: 'function', function: { name: 'start_chat', arguments: '{"message":"Plan a Rome trip","title":"Rome' } },
     ] }, { type: 'done' }],
     [{ type: 'content', text: 'Done.' }, { type: 'done' }],
   ];
@@ -175,11 +176,12 @@ test('agent offers a tool per chat method and parses truncated arguments', async
     seen.push({ tools });
     yield* rounds[i++];
   };
-  const chats = { search: jest.fn(), read: jest.fn(async (id: string) => readChat(db, id)), list: jest.fn(async () => 'list') };
+  const chats = { search: jest.fn(), read: jest.fn(async (id: string) => readChat(db, id)), list: jest.fn(async () => 'list'), start: jest.fn(async () => 'Started "Rome" (chat:x)') };
   const r = await runTurn({ messages: [], deps: { stream, search: null, chats }, signal: new AbortController().signal, onUpdate: () => {} });
-  expect(seen[0].tools).toEqual([PAST_CHATS_TOOL, READ_CHAT_TOOL, LIST_CHATS_TOOL]);
+  expect(seen[0].tools).toEqual([PAST_CHATS_TOOL, READ_CHAT_TOOL, LIST_CHATS_TOOL, START_CHAT_TOOL]);
   expect(chats.read).toHaveBeenCalledWith('paris');
   expect(chats.list).toHaveBeenCalledWith({ limit: 5, query: 'tri' });
+  expect(chats.start).toHaveBeenCalledWith({ message: 'Plan a Rome trip', title: 'Rome' });
   expect(r.rounds[0].calls[0].result).toContain('User: Book the Hotel Lutetia');
   expect(r.status).toBe('done');
 });

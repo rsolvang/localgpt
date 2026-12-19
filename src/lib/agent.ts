@@ -3,7 +3,7 @@ import { BROWSE_TOOL, type BrowseArgs, type BrowseJob, parseBrowseArgs } from '.
 import { CODE_TOOL, type CodeArgs, type CodeRun, parseCodeArgs } from './code';
 import { type Aspect, IMAGE_TOOL, type ImageProgress, toAspect } from './comfy';
 import type { ApiMessage, ApiToolCall, StreamEvent, ToolDef } from './llm';
-import { type ChatTools, LIST_CHATS_TOOL, PAST_CHATS_TOOL, parsePastChatSpeaker, READ_CHAT_TOOL } from './pastChats';
+import { type ChatTools, LIST_CHATS_TOOL, PAST_CHATS_TOOL, parsePastChatSpeaker, READ_CHAT_TOOL, START_CHAT_TOOL } from './pastChats';
 import { MEMORY_TOOL, parseRememberArgs } from './memories';
 import { FETCH_URL_TOOL, formatForModel, WEB_SEARCH_TOOL } from './search';
 import { parseArgs } from './toolLabels';
@@ -104,7 +104,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 /** The chat tools `c` offers, each with how it runs from raw (possibly truncated) JSON arguments. */
 const chatTools = (c: ChatTools) => {
-  const { search, read, list } = c;
+  const { search, read, list, start } = c;
   return [
     { def: PAST_CHATS_TOOL, run: (args: string) => search(parseQuery(args), parsePastChatSpeaker(args)) },
     read && { def: READ_CHAT_TOOL, run: (args: string) => read(str(parseArgs(args).id)) },
@@ -114,6 +114,14 @@ const chatTools = (c: ChatTools) => {
         const a = parseArgs(args);
         const limit = Number(a.limit ?? args.match(/"limit"\s*:\s*(\d+)/)?.[1]);
         return list({ limit: limit > 0 ? limit : undefined, query: str(a.query) || undefined });
+      },
+    },
+    start && {
+      def: START_CHAT_TOOL,
+      run: (args: string) => {
+        const a = parseArgs(args);
+        const message = str(a.message);
+        return message ? start({ message, title: str(a.title) || undefined }) : Promise.resolve('No message given, so no chat was started.');
       },
     },
   ].filter((t) => !!t);

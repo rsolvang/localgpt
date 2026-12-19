@@ -94,6 +94,38 @@ test('turning history reference off keeps earlier conversation text out of the i
   expect(mockStream.mock.calls[0][0].messages[0].content).not.toContain('secret sentinel');
 });
 
+test('start_chat creates a separate chat with the message, streams its reply, and returns its id without starting more', async () => {
+  const { useApp } = require('@/store/app');
+  useApp.setState({ settings: { ...useApp.getState().settings, pastChats: true } });
+  let call = 0;
+  mockStream.mockImplementation(async function* (req: any) {
+    const n = call++;
+    if (n === 0) yield { type: 'tool_calls', calls: [{ id: 's', type: 'function', function: { name: 'start_chat', arguments: '{"message":"Plan a 3-day Rome trip for 2 adults in May","title":"Rome trip"}' } }] };
+    else if (req.messages.at(-1).content.startsWith('Plan a 3-day Rome')) yield { type: 'content', text: 'Day 1: the Colosseum.' };
+    else yield { type: 'content', text: 'Started [Rome trip](chat:x).' };
+    yield { type: 'done', finishReason: 'stop' };
+  });
+  const { done } = await sendMessage({ chatId: 'c', text: 'Spin off a new chat to plan my Rome trip' });
+  await done;
+  const turn = (await q.listMessages(mockDb, 'c')).at(-1)!;
+  const result = turn.rounds![0].calls[0].result;
+  const id = result.match(/chat:(\w+)/)![1];
+  expect(result).toBe(`Started "Rome trip" (chat:${id}). Its reply is being written in the background.`);
+  expect(id).not.toBe('c');
+  expect((await q.getChat(mockDb, id))!.title).toBe('Rome trip');
+  await new Promise((r) => setTimeout(r, 50));
+  expect((await q.listMessages(mockDb, id)).map((m) => [m.role, m.content])).toEqual([
+    ['user', 'Plan a 3-day Rome trip for 2 adults in May'],
+    ['assistant', 'Day 1: the Colosseum.'],
+  ]);
+  const names = (n: number) => mockStream.mock.calls[n][0].tools.map((t: any) => t.function.name);
+  const spawned = mockStream.mock.calls.findIndex((c: any) => c[0].messages.at(-1).content.startsWith('Plan a 3-day Rome'));
+  expect(names(0)).toContain('start_chat');
+  expect(names(spawned)).toEqual(['search_past_chats', 'read_chat', 'list_chats']);
+  expect(mockStream.mock.calls[spawned][0].messages[0].content).not.toContain('start_chat');
+  expect(useChat.getState().newChatId).toBeNull();
+});
+
 async function seed(ms: q.Message[]) {
   for (const m of ms) await q.insertMessage(mockDb, m);
   await loadMessages('c');
