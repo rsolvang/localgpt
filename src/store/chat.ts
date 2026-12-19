@@ -113,8 +113,9 @@ async function sendMessageImpl(o: SendOpts): Promise<{ chatId: string; done: Pro
     chatId = (await q.createChat(db(), { model: settings().model, title: o.title?.trim() || draftTitle(o.text, o.drafts) })).id;
     await useApp.getState().refreshChats();
   }
-  // offline: keep the message and send it when the connection returns (Call mode needs an answer now, so it just fails)
-  const queued = !o.contextOnly && !o.call && !(await isOnline());
+  // offline: keep the message and send it when the connection returns (Call mode needs an answer now, so it just fails;
+  // a chat the model starts runs now too, since the queue would drop its spawned flag and title)
+  const queued = !o.contextOnly && !o.call && !o.spawned && !(await isOnline());
   const user: Message = {
     id: newId(),
     chatId,
@@ -216,7 +217,7 @@ async function produceReply(
     final = { status: 'error', error: 'Image creation is off. Add your ComfyUI URL in Settings.', meta: { errorKind: 'image' } };
   } else {
     const mem = s.memory ? '\n\n' + (await memorySection(db())) : '';
-    const baseSystem = systemPrompt({ custom: s.systemPrompt, date: new Date(), searchEnabled: searchOn, fetchEnabled: s.searchProvider !== 'off', imageEnabled: imageOn, browseEnabled: browseOn, codeEnabled: codeOn, pastChats: s.pastChats, manageChats: true, startChat: !o.spawned, call: !!o.call }) + mem;
+    const baseSystem = systemPrompt({ custom: s.systemPrompt, date: new Date(), searchEnabled: searchOn, fetchEnabled: s.searchProvider !== 'off', imageEnabled: imageOn, browseEnabled: browseOn, codeEnabled: codeOn, pastChats: s.pastChats, manageChats: true, startChat: !o.spawned && !o.call, call: !!o.call }) + mem;
     let recalled = '';
     if (s.pastChats) {
       const embeddings = chatEmbeddings(s.embeddingUrl);
@@ -245,6 +246,8 @@ async function produceReply(
     let mustEdit = !!o.forceImage && attached.length > 0;
     // everything the user attached in this chat goes into its sandbox (once), so code can read the full files
     const userFiles = history.filter((m) => m.role === 'user').flatMap((m) => m.attachments ?? []);
+    // the chat start_chat made in this turn, if any
+    let startedChat: string | null = null;
     let lastSave = Date.now();
     const r = await runTurn({
       messages,
@@ -258,9 +261,12 @@ async function produceReply(
           search: async (query, speaker) => formatPastChats(query, await searchPastChats(db(), query, chatId, 8, speaker)),
           read: (id) => readChat(db(), id),
           list: (lo) => listChats(db(), { ...lo, excludeChatId: chatId }),
-          // a chat the model started can't start more
-          start: o.spawned ? undefined : async ({ message, title }) => {
+          // a chat the model started can't start more, voice calls don't start chats, and a turn starts at most one
+          start: o.spawned || o.call ? undefined : async ({ message, title }) => {
+            if (startedChat) return `Already started chat:${startedChat} in this reply; don't start another.`;
             const started = await sendMessage({ chatId: null, text: message, title, spawned: true });
+            startedChat = started.chatId;
+            started.done.catch(() => {});
             return `Started "${(await q.getChat(db(), started.chatId))?.title ?? title ?? 'New chat'}" (chat:${started.chatId}). Its reply is being written in the background.`;
           },
         } : null,

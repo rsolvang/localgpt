@@ -126,6 +126,36 @@ test('start_chat creates a separate chat with the message, streams its reply, an
   expect(useChat.getState().newChatId).toBeNull();
 });
 
+test('start_chat starts one chat per reply, runs it even offline, and is not offered in voice calls', async () => {
+  const { useApp } = require('@/store/app');
+  useApp.setState({ settings: { ...useApp.getState().settings, pastChats: true } });
+  let call = 0;
+  mockStream.mockImplementation(async function* (req: any) {
+    const n = call++;
+    const start = (id: string) => ({ id, type: 'function', function: { name: 'start_chat', arguments: '{"message":"Plan Rome","title":"Rome"}' } });
+    if (n === 0) yield { type: 'tool_calls', calls: [start('a'), start('b')] };
+    else if (req.messages.at(-1).content === 'Plan Rome') yield { type: 'content', text: 'Day 1.' };
+    else yield { type: 'content', text: 'Done.' };
+    yield { type: 'done', finishReason: 'stop' };
+  });
+  const { done } = await sendMessage({ chatId: 'c', text: 'Spin off Rome' });
+  mockConnected = false; // the spawned chat must not sit in the offline queue
+  await done;
+  const [first, second] = (await q.listMessages(mockDb, 'c')).at(-1)!.rounds![0].calls;
+  const id = first.result.match(/chat:(\w+)/)![1];
+  expect(second.result).toBe(`Already started chat:${id} in this reply; don't start another.`);
+  await new Promise((r) => setTimeout(r, 50));
+  expect((await q.listMessages(mockDb, id)).map((m) => [m.role, m.status])).toEqual([['user', 'done'], ['assistant', 'done']]);
+  mockConnected = true;
+
+  mockStream.mockClear();
+  mockStream.mockImplementation(async function* () { yield { type: 'content', text: 'Hi.' }; yield { type: 'done', finishReason: 'stop' }; });
+  await (await sendMessage({ chatId: 'c', text: 'hello', call: true })).done;
+  const req = mockStream.mock.calls[0][0];
+  expect(req.tools.map((t: any) => t.function.name)).not.toContain('start_chat');
+  expect(req.messages[0].content).not.toContain('start_chat');
+});
+
 async function seed(ms: q.Message[]) {
   for (const m of ms) await q.insertMessage(mockDb, m);
   await loadMessages('c');

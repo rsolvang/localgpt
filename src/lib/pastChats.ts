@@ -150,8 +150,8 @@ export function formatPastChats(query: string, hits: PastChatHit[]) {
     .join('\n');
 }
 
-const lineOf = (role: string, content: string, files: string[]) =>
-  `${role === 'user' ? 'User' : 'Assistant'}: ${[content.trim(), ...files.map((f) => `[attachment: ${f}]`)].filter(Boolean).join(' ')}`;
+const lineOf = (role: string, content: string, files: { name: string; text?: string | null }[]) =>
+  `${role === 'user' ? 'User' : 'Assistant'}: ${[content.trim(), ...files.map((f) => `[attachment: ${f.name}]${f.text?.trim() ? `\n${f.text.trim()}` : ''}`)].filter(Boolean).join(' ')}`;
 
 /** Keeps the start and the most recent turns within `cap` characters, noting what was cut. */
 export function capTranscript(lines: string[], cap = READ_CAP) {
@@ -173,7 +173,7 @@ export async function readChat(db: DB, id: string, cap = READ_CAP) {
   const chat = chatId ? await getChat(db, chatId) : null;
   if (!chat) return `No chat with id "${id}". Use list_chats or search_past_chats to find its id.`;
   const msgs = (await listMessages(db, chat.id)).filter((m) => m.status === 'done');
-  const lines = msgs.map((m) => lineOf(m.role, m.content, (m.attachments ?? []).map((a) => a.name))).filter((l) => !/^\w+: $/.test(l));
+  const lines = msgs.map((m) => lineOf(m.role, m.content, m.attachments ?? [])).filter((l) => !/^\w+: $/.test(l));
   const head = `"${chat.title}" (chat:${chat.id}), started ${fmtDate(chat.createdAt)}, last active ${fmtDate(chat.updatedAt)}, ${lines.length} messages.`;
   return lines.length ? `${head}\n\n${capTranscript(lines, cap)}` : `${head}\n\nIt has no messages yet.`;
 }

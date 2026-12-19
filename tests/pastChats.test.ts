@@ -125,6 +125,12 @@ test('read_chat gives the title, dates and finished messages in order, with role
   expect(await readChat(db, 'nope')).toBe('No chat with id "nope". Use list_chats or search_past_chats to find its id.');
 });
 
+test('read_chat includes the text of saved documents and transcripts', async () => {
+  await q.insertMessage(db, { id: 'walk', chatId: 'paris', role: 'user', content: '', status: 'done', createdAt: Date.now() });
+  await q.insertAttachment(db, { id: 'w1', messageId: 'walk', kind: 'document', name: 'walk.txt', mime: 'text/plain', size: 10, uri: 'file://w', text: 'Decided to fly on Friday.' });
+  expect(await readChat(db, 'paris')).toContain('User: [attachment: walk.txt]\nDecided to fly on Friday.');
+});
+
 test('read_chat caps a long chat, keeping its start and the latest turns', async () => {
   await q.createChat(db, { id: 'long', title: 'Long' });
   for (let i = 0; i < 60; i++) await say('long', `turn ${i} ${'x'.repeat(400)}`, i % 2 ? 'assistant' : 'user');
