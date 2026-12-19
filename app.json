@@ -2,13 +2,17 @@
   "expo": {
     "name": "localGPT",
     "slug": "localgpt",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "localgpt",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.localgpt.ios",
+      "buildNumber": "3",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "supportsTablet": false,
       "infoPlist": {
         "NSAppTransportSecurity": {
@@ -19,6 +23,7 @@
     },
     "android": {
       "package": "app.localgpt.android",
+      "versionCode": 2,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
         "android.permission.RECORD_AUDIO",
