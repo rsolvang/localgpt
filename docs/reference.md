@@ -136,6 +136,12 @@ search are fused; context is bounded, dated and labelled by speaker. The embeddi
 new/edited text is searchable while vectors catch up. Outages fall back to local keyword search.
 Edits/deletes invalidate indexed chunks. Private text/vectors never enter that ordinary index.
 
+The same setting gives ordinary chats four chat tools: `search_past_chats`, `read_chat` (one chat's
+messages, capped at about 12,000 characters, keeping its start and latest turns), `list_chats`
+(most recent first, optional title filter), and `start_chat`, which opens a separate chat with a
+message from the model and writes its reply in the background. A chat started that way can't
+start another. Private chats get `search_past_chats` over other private chats only.
+
 Embedding deployment and evaluation: [server/embeddings/README.md](../server/embeddings/README.md).
 The private vault uses Expo Crypto (AES-GCM), SecureStore, and a separate encrypted-payload DB.
 

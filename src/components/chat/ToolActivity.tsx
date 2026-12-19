@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { Bookmark, Check, ChevronRight, CircleAlert, Copy, FileText, Globe, History, ImageIcon, type LucideIcon, AppWindow, SquareTerminal, Wrench } from 'lucide-react-native';
+import { Bookmark, Check, ChevronRight, CircleAlert, Copy, FileText, Globe, History, ImageIcon, type LucideIcon, MessageSquarePlus, AppWindow, SquareTerminal, Wrench } from 'lucide-react-native';
 import { memo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition, useAnimatedStyle, withSpring } from 'react-native-reanimated';
@@ -20,6 +20,7 @@ const ICON: Record<ToolKind, LucideIcon> = {
   code: SquareTerminal,
   memory: Bookmark,
   pastChats: History,
+  newChat: MessageSquarePlus,
   other: Wrench,
 };
 /** Results longer than this are cut until the user asks for all of it. */

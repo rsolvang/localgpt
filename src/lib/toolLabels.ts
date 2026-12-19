@@ -1,7 +1,7 @@
 import { hostOf } from './citations';
 import type { ToolCall } from './db';
 
-export type ToolKind = 'search' | 'fetch' | 'image' | 'browse' | 'code' | 'memory' | 'pastChats' | 'other';
+export type ToolKind = 'search' | 'fetch' | 'image' | 'browse' | 'code' | 'memory' | 'pastChats' | 'newChat' | 'other';
 
 export interface ToolLabel {
   kind: ToolKind;
@@ -53,6 +53,12 @@ export function toolLabel(call: Pick<ToolCall, 'name' | 'args'>, running = false
       return { kind: 'memory', title: t('Saved to memory', 'Saving to memory'), detail: str(a.fact) };
     case 'search_past_chats':
       return { kind: 'pastChats', title: t('Searched past chats', 'Searching past chats'), detail: str(a.query) };
+    case 'read_chat':
+      return { kind: 'pastChats', title: t('Read a past chat', 'Reading a past chat') };
+    case 'list_chats':
+      return { kind: 'pastChats', title: t('Listed recent chats', 'Listing recent chats'), detail: str(a.query) };
+    case 'start_chat':
+      return { kind: 'newChat', title: t('Started a new chat', 'Starting a new chat'), detail: str(a.title) ?? str(a.message) };
     default:
       return { kind: 'other', title: t(`Used ${call.name}`, `Using ${call.name}`) };
   }

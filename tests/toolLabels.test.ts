@@ -5,6 +5,9 @@ test('labels each tool by what it did, or is doing', () => {
   expect(toolLabel({ name: 'web_search', args: '{"query":"rain"}' }, true).title).toBe('Searching the web');
   expect(toolLabel({ name: 'fetch_url', args: '{"url":"https://www.example.com/a"}' }).detail).toMatch(/example\.com/);
   expect(toolLabel({ name: 'mystery', args: '' }).title).toBe('Used mystery');
+  expect(toolLabel({ name: 'read_chat', args: '{"id":"x"}' })).toEqual({ kind: 'pastChats', title: 'Read a past chat' });
+  expect(toolLabel({ name: 'list_chats', args: '{}' }, true).title).toBe('Listing recent chats');
+  expect(toolLabel({ name: 'start_chat', args: '{"message":"Plan Rome","title":"Rome trip"}' })).toEqual({ kind: 'newChat', title: 'Started a new chat', detail: 'Rome trip' });
 });
 
 test('tolerates truncated JSON from local models', () => {
