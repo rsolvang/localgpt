@@ -1,6 +1,6 @@
 import { runTurn } from '../src/lib/agent';
 import * as q from '../src/lib/db';
-import { formatPastChats, PAST_CHATS_TOOL, parsePastChatSpeaker, searchPastChats } from '../src/lib/pastChats';
+import { capTranscript, formatPastChats, LIST_CHATS_TOOL, listChats, PAST_CHATS_TOOL, parsePastChatSpeaker, READ_CHAT_TOOL, readChat, searchPastChats } from '../src/lib/pastChats';
 import { memoryDb } from './fakes/sqlite';
 
 let db: q.DB;
@@ -108,10 +108,78 @@ test('agent offers and dispatches search_past_chats', async () => {
     seen.push({ msgs: [...msgs], tools });
     yield* rounds[i++];
   };
-  const pastChats = jest.fn(async (query: string, speaker: 'user' | 'assistant' | 'all') => formatPastChats(query, await searchPastChats(db, query, 'now', 8, speaker)));
-  const r = await runTurn({ messages: [], deps: { stream, search: null, pastChats }, signal: new AbortController().signal, onUpdate: () => {} });
+  const search = jest.fn(async (query: string, speaker: 'user' | 'assistant' | 'all') => formatPastChats(query, await searchPastChats(db, query, 'now', 8, speaker)));
+  const r = await runTurn({ messages: [], deps: { stream, search: null, chats: { search } }, signal: new AbortController().signal, onUpdate: () => {} });
   expect(seen[0].tools).toEqual([PAST_CHATS_TOOL]);
-  expect(pastChats).toHaveBeenCalledWith('hotel', 'user');
+  expect(search).toHaveBeenCalledWith('hotel', 'user');
   expect(r.rounds[0].calls[0].result).toContain('chat:paris');
   expect(r).toMatchObject({ status: 'done', content: 'You picked the Lutetia.' });
+});
+
+test('read_chat gives the title, dates and finished messages in order, with roles', async () => {
+  await q.insertMessage(db, { id: 'half', chatId: 'paris', role: 'assistant', content: 'Half-written draft', status: 'stopped', createdAt: Date.now() });
+  const out = await readChat(db, 'chat:paris');
+  expect(out).toMatch(/^"Paris trip" \(chat:paris\), started .*, 2 messages\./);
+  expect(out.indexOf('User: Book the Hotel Lutetia')).toBeLessThan(out.indexOf('Assistant: The Lutetia is a classic'));
+  expect(out).not.toContain('Half-written');
+  expect(await readChat(db, 'nope')).toBe('No chat with id "nope". Use list_chats or search_past_chats to find its id.');
+});
+
+test('read_chat caps a long chat, keeping its start and the latest turns', async () => {
+  await q.createChat(db, { id: 'long', title: 'Long' });
+  for (let i = 0; i < 60; i++) await say('long', `turn ${i} ${'x'.repeat(400)}`, i % 2 ? 'assistant' : 'user');
+  const out = await readChat(db, 'long');
+  expect(out.length).toBeLessThan(12_300);
+  expect(out).toContain('User: turn 0 ');
+  expect(out).toContain('Assistant: turn 59 ');
+  expect(out).toMatch(/\[… \d+ messages from the middle of this chat omitted …\]/);
+  expect(out).not.toContain('turn 30 ');
+  // one huge message is cut on its own instead of crowding out the rest
+  const huge = capTranscript(['User: ' + 'y'.repeat(50_000), 'Assistant: short'], 12_000);
+  expect(huge.length).toBeLessThan(12_000);
+  expect(huge).toContain('[message cut]');
+  expect(huge).toContain('Assistant: short');
+});
+
+test('list_chats lists recent chats first with folder and pin, filters by title, and limits', async () => {
+  const folder = await q.createFolder(db, 'Travel');
+  await q.updateChat(db, 'paris', { folderId: folder.id, pinned: true });
+  for (let i = 0; i < 20; i++) {
+    await q.createChat(db, { id: 'c' + i, title: `Chat ${i}` });
+    await db.runAsync('UPDATE chats SET updated_at=? WHERE id=?', 1000 + i, 'c' + i);
+  }
+  await db.runAsync('UPDATE chats SET updated_at=? WHERE id=?', 5000, 'paris');
+  const out = await listChats(db, { excludeChatId: 'now' });
+  const lines = out.split('\n');
+  expect(lines).toHaveLength(15);
+  expect(lines[0]).toMatch(/^- "Paris trip" \(chat:paris, last active .*, folder: Travel, pinned\)$/);
+  expect(lines[1]).toContain('chat:c19');
+  expect(out).not.toContain('chat:now');
+  expect((await listChats(db, { limit: 3 })).split('\n')).toHaveLength(3);
+  expect((await listChats(db, { limit: 500 })).split('\n')).toHaveLength(22);
+  expect(await listChats(db, { query: 'PARIS' })).toContain('chat:paris');
+  expect(await listChats(db, { query: '%' })).toBe('No chats with "%" in the title.');
+});
+
+test('agent offers a tool per chat method and parses truncated arguments', async () => {
+  const seen: any[] = [];
+  let i = 0;
+  const rounds: any[][] = [
+    [{ type: 'tool_calls', calls: [
+      { id: 'r', type: 'function', function: { name: 'read_chat', arguments: '{"id":"paris"}' } },
+      { id: 'l', type: 'function', function: { name: 'list_chats', arguments: '{"limit": 5, "query":"tri' } },
+    ] }, { type: 'done' }],
+    [{ type: 'content', text: 'Done.' }, { type: 'done' }],
+  ];
+  const stream = async function* (msgs: any, tools: any) {
+    seen.push({ tools });
+    yield* rounds[i++];
+  };
+  const chats = { search: jest.fn(), read: jest.fn(async (id: string) => readChat(db, id)), list: jest.fn(async () => 'list') };
+  const r = await runTurn({ messages: [], deps: { stream, search: null, chats }, signal: new AbortController().signal, onUpdate: () => {} });
+  expect(seen[0].tools).toEqual([PAST_CHATS_TOOL, READ_CHAT_TOOL, LIST_CHATS_TOOL]);
+  expect(chats.read).toHaveBeenCalledWith('paris');
+  expect(chats.list).toHaveBeenCalledWith({ limit: 5, query: 'tri' });
+  expect(r.rounds[0].calls[0].result).toContain('User: Book the Hotel Lutetia');
+  expect(r.status).toBe('done');
 });

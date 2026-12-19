@@ -67,7 +67,10 @@ test('a new private chat opened without unlocking can still search other private
   });
   const result = await privateChatReply({ entry, entries: [entry], authenticated: false, unlockHistory, settings, db, nCtx: 8192, assistantId: 'a', signal: new AbortController().signal, valid: () => true, recall: new PrivateRecall(), onUpdate: () => {} });
   expect(result.status).toBe('done');
-  expect(mockStream.mock.calls[0][0].tools.map((t: any) => t.function.name)).toContain('search_past_chats');
+  const names = mockStream.mock.calls[0][0].tools.map((t: any) => t.function.name);
+  expect(names).toContain('search_past_chats');
+  for (const regularOnly of ['read_chat', 'list_chats', 'start_chat']) expect(names).not.toContain(regularOnly);
+  expect(mockStream.mock.calls[0][0].messages[0].content).not.toMatch(/read_chat|list_chats|start_chat/);
   expect(unlockHistory).toHaveBeenCalledTimes(1);
   const toolResult = mockStream.mock.calls[1][0].messages.find((m: any) => m.role === 'tool');
   expect(toolResult.content).toContain('designer on the Tilawa project');

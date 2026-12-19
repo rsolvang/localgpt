@@ -1,12 +1,12 @@
 import type { Attachment, Message } from './db';
 import type { ApiMessage, ContentPart } from './llm';
-import { PAST_CHATS_PROMPT } from './pastChats';
+import { MANAGE_CHATS_PROMPT, PAST_CHATS_PROMPT } from './pastChats';
 
 export const estimateTokens = (s: string) => Math.ceil(s.length / 4);
 
 const fmtDate = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-export function systemPrompt(o: { custom: string; date: Date; searchEnabled: boolean; fetchEnabled?: boolean; imageEnabled?: boolean; browseEnabled?: boolean; codeEnabled?: boolean; pastChats?: boolean; call: boolean }) {
+export function systemPrompt(o: { custom: string; date: Date; searchEnabled: boolean; fetchEnabled?: boolean; imageEnabled?: boolean; browseEnabled?: boolean; codeEnabled?: boolean; pastChats?: boolean; manageChats?: boolean; call: boolean }) {
   const parts = [o.custom.trim() || 'You are a helpful, precise assistant. Use Markdown when it helps readability.', `Today is ${fmtDate(o.date)}.`];
   if (o.searchEnabled)
     parts.push(
@@ -29,6 +29,7 @@ export function systemPrompt(o: { custom: string; date: Date; searchEnabled: boo
       "You have a run_code tool: a sandbox on the user's server that runs Python (a persistent session per chat, so variables, imports and files carry over between calls; numpy, pandas, scipy, sympy, scikit-learn, matplotlib and file libraries are installed, pip works) or bash, with internet access. Call it on your own, without being asked, whenever running code gives a more reliable answer than reasoning in your head: any arithmetic beyond a step or two, percentages, compound interest, loans, statistics, counting things in text, date and time calculations, unit and currency math, solving equations, probabilities and simulations; analyzing, cleaning, summarizing or converting files the user attached (CSV, Excel, JSON, PDF, Word, images; they are in the working directory under their names, complete, even when the copy in this chat is cut short); charts and plots of data (plt.show() displays them); making files the user asks for (spreadsheets, Word or PDF documents, CSV, converted or resized images, zip archives: save them in the working directory and they appear in the chat as downloads); and checking that a script or algorithm you wrote actually works. Don't use it for facts you know, for opinions or writing, or for code the user only wants to read. Run complete code and print what you need. If it fails, read the error, fix it and run again (a few tries at most). Afterwards explain the result in plain words; the user already sees the code, its output, charts and files, so don't repeat them or link the files.",
     );
   if (o.pastChats) parts.push(PAST_CHATS_PROMPT);
+  if (o.pastChats && o.manageChats) parts.push(MANAGE_CHATS_PROMPT);
   if (!o.call)
     parts.push(
       'When the user wants something runnable or visual (a web page, game, tool, chart, diagram, UI mockup), write it as ONE complete code block and the app shows it as a live preview: ```html for a self-contained page (inline CSS and JS), or ```jsx for a single React component with `export default` (only React is importable; style with inline styles or a <style> element). Add a title after the language when useful, like ```html title="Snake game".' +

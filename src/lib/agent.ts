@@ -3,9 +3,10 @@ import { BROWSE_TOOL, type BrowseArgs, type BrowseJob, parseBrowseArgs } from '.
 import { CODE_TOOL, type CodeArgs, type CodeRun, parseCodeArgs } from './code';
 import { type Aspect, IMAGE_TOOL, type ImageProgress, toAspect } from './comfy';
 import type { ApiMessage, ApiToolCall, StreamEvent, ToolDef } from './llm';
-import { PAST_CHATS_TOOL, type PastChatSpeaker, parsePastChatSpeaker } from './pastChats';
+import { type ChatTools, LIST_CHATS_TOOL, PAST_CHATS_TOOL, parsePastChatSpeaker, READ_CHAT_TOOL } from './pastChats';
 import { MEMORY_TOOL, parseRememberArgs } from './memories';
 import { FETCH_URL_TOOL, formatForModel, WEB_SEARCH_TOOL } from './search';
+import { parseArgs } from './toolLabels';
 
 export type TurnPhase = 'waiting' | 'thinking' | 'searching' | 'imaging' | 'browsing' | 'coding' | 'writing';
 
@@ -58,8 +59,8 @@ export interface TurnDeps {
   code?: ((a: CodeArgs, signal: AbortSignal, onProgress: (r: CodeRun) => void) => Promise<{ result: string; run: CodeRun; attachments: Attachment[] }>) | null;
   /** null/absent = memory off; saves a fact and returns the tool result for the model */
   remember?: ((fact: string) => Promise<string>) | null;
-  /** null/absent = search_past_chats disabled; returns the text the model sees */
-  pastChats?: ((q: string, speaker: PastChatSpeaker) => Promise<string>) | null;
+  /** null/absent = no chat tools; otherwise search_past_chats plus a tool per method present. Each returns the text the model sees. */
+  chats?: ChatTools | null;
   now?: () => number;
 }
 
@@ -97,6 +98,25 @@ const parseUrl = (args: string) => {
     if (typeof j.url === 'string') return j.url;
   } catch {}
   return args.match(/https?:\/\/[^\s"'\\}]+/)?.[0] ?? '';
+};
+
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+/** The chat tools `c` offers, each with how it runs from raw (possibly truncated) JSON arguments. */
+const chatTools = (c: ChatTools) => {
+  const { search, read, list } = c;
+  return [
+    { def: PAST_CHATS_TOOL, run: (args: string) => search(parseQuery(args), parsePastChatSpeaker(args)) },
+    read && { def: READ_CHAT_TOOL, run: (args: string) => read(str(parseArgs(args).id)) },
+    list && {
+      def: LIST_CHATS_TOOL,
+      run: (args: string) => {
+        const a = parseArgs(args);
+        const limit = Number(a.limit ?? args.match(/"limit"\s*:\s*(\d+)/)?.[1]);
+        return list({ limit: limit > 0 ? limit : undefined, query: str(a.query) || undefined });
+      },
+    },
+  ].filter((t) => !!t);
 };
 
 export type ImageArgs = { prompt: string; aspect?: string; edit?: boolean; change?: string };
@@ -242,9 +262,10 @@ export async function runTurn({
         }
         continue;
       }
-      if (c.name === PAST_CHATS_TOOL.function.name && deps.pastChats) {
+      const chatTool = deps.chats && chatTools(deps.chats).find((t) => t.def.function.name === c.name);
+      if (chatTool) {
         let failed = false;
-        const result = await deps.pastChats(parseQuery(c.args), parsePastChatSpeaker(c.args)).catch((e: any) => { failed = true; return `Past chat search failed: ${e?.message ?? 'unknown error'}`; });
+        const result = await chatTool.run(c.args).catch((e: any) => { failed = true; return `${c.name} failed: ${e?.message ?? 'unknown error'}`; });
         round.calls.push({ ...c, result, ...(failed ? { error: true } : {}) });
         continue;
       }
@@ -296,7 +317,7 @@ export async function runTurn({
       await runTools([{ id: 'forced_0', name: 'web_search', args: JSON.stringify({ query: forceSearchQuery }) }]);
     }
     for (;;) {
-      const available = [...(deps.search ? [WEB_SEARCH_TOOL] : []), ...(deps.fetchUrl ? [FETCH_URL_TOOL] : []), ...(deps.image ? [IMAGE_TOOL] : []), ...(deps.browse ? [BROWSE_TOOL] : []), ...(deps.code ? [CODE_TOOL] : []), ...(deps.remember ? [MEMORY_TOOL] : []), ...(deps.pastChats ? [PAST_CHATS_TOOL] : [])];
+      const available = [...(deps.search ? [WEB_SEARCH_TOOL] : []), ...(deps.fetchUrl ? [FETCH_URL_TOOL] : []), ...(deps.image ? [IMAGE_TOOL] : []), ...(deps.browse ? [BROWSE_TOOL] : []), ...(deps.code ? [CODE_TOOL] : []), ...(deps.remember ? [MEMORY_TOOL] : []), ...(deps.chats ? chatTools(deps.chats).map((t) => t.def) : [])];
       const forcing = !!forceImage && !!deps.image && !st.rounds.length;
       const tools = forcing ? [IMAGE_TOOL] : available.length && st.rounds.length < (deps.code ? MAX_ROUNDS_CODE : MAX_ROUNDS) ? available : undefined;
       // 'user', not 'system': chat templates like Qwen's reject a system message after the first turn

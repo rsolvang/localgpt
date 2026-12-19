@@ -16,7 +16,7 @@ export function chatToolFlags(s: Settings, apiKey: string, call = false) {
 export function createChatTools(o: {
   settings: Settings; apiKey: string; chatId: string; messageId: string; model?: string | null;
   files: Attachment[]; private: boolean; call?: boolean; forceImage?: boolean;
-  remember?: TurnDeps['remember']; pastChats?: TurnDeps['pastChats'];
+  remember?: TurnDeps['remember']; chats?: TurnDeps['chats'];
   imageSources?: (args: Parameters<NonNullable<TurnDeps['image']>>[0]) => string[] | undefined;
   valid?: () => boolean;
 }): TurnDeps {
@@ -39,6 +39,6 @@ export function createChatTools(o: {
       return o.private ? { ...result, attachments: result.attachments.map((a) => privateFile(o.chatId, a, o.valid ?? (() => !signal.aborted))) } : result;
     } : null,
     remember: !o.private && s.memory ? o.remember : null,
-    pastChats: o.pastChats ?? null,
+    chats: o.chats ?? null,
   };
 }

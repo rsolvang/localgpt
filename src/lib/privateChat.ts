@@ -59,14 +59,15 @@ export async function privateChatReply(o: {
   let mustEdit = !!o.forceImage && !!sources.length;
   const deps = createChatTools({ settings: s, apiKey, chatId: o.entry.id, messageId: o.assistantId, model: o.entry.model, files: history.filter((m) => m.role === 'user').flatMap((m) => m.attachments ?? []), private: true, call: o.call, forceImage: o.forceImage,
     valid: o.valid,
-    pastChats: searchable ? async (q, speaker) => {
+    // search only: reading, listing and starting chats would reach regular chats
+    chats: searchable ? { search: async (q, speaker) => {
       if (!authenticated && o.unlockHistory) {
         const loaded = await o.unlockHistory();
         if (!loaded) return 'The user did not unlock their other private chats, so they could not be searched.';
         authenticated = true; all = loaded;
       }
       return (await retrieve(q, speaker)).map((r) => `${r.title} (chat:${r.id}): ${r.text}`).join('\n\n') || 'No matching private chats.';
-    } : null,
+    } } : null,
     imageSources: (args) => { const use = args.edit || mustEdit; mustEdit = false; return use ? (sources.length ? sources : editSource ? [editSource] : []) : undefined; },
   });
   let imagesSeen = 0;

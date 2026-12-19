@@ -13,7 +13,7 @@ import type { Attachment, Message, ToolCall } from '@/lib/db';
 import { hx } from '@/lib/haptics';
 import { newId } from '@/lib/ids';
 import { generateTitle } from '@/lib/llm';
-import { formatPastChats, searchPastChats } from '@/lib/pastChats';
+import { formatPastChats, listChats, readChat, searchPastChats } from '@/lib/pastChats';
 import { chatEmbeddings, recallQuery, recallSection, retrieveChatRecall, warmChatRecall } from '@/lib/chatRecall';
 import { PROVIDER_LABEL } from '@/lib/search';
 import { learnFromExchange, listMemories, memorySection, rememberFact } from '@/lib/memories';
@@ -134,7 +134,9 @@ async function sendMessageImpl(o: SendOpts): Promise<{ chatId: string; done: Pro
   return { chatId, done };
 }
 
-async function runAssistant(chatId: string, o: { forceSearchQuery?: string; call?: boolean; onUpdate?: (u: TurnUpdate) => void; nameChat?: boolean }): Promise<void> {
+type AssistantOpts = { forceSearchQuery?: string; call?: boolean; onUpdate?: (u: TurnUpdate) => void; nameChat?: boolean };
+
+async function runAssistant(chatId: string, o: AssistantOpts): Promise<void> {
   // Start while the user is still in front of the app, before asynchronous context/storage work.
   const release = o.call ? () => {} : keepReplyRunning();
   try {
@@ -144,7 +146,7 @@ async function runAssistant(chatId: string, o: { forceSearchQuery?: string; call
   }
 }
 
-async function runAssistantTurn(chatId: string, o: { forceSearchQuery?: string; call?: boolean; onUpdate?: (u: TurnUpdate) => void; nameChat?: boolean }): Promise<void> {
+async function runAssistantTurn(chatId: string, o: AssistantOpts): Promise<void> {
   // any reply answers the messages still waiting to go out, so they count as sent from here on
   if ((useChat.getState().byChat[chatId] ?? []).some((m) => m.status === 'queued')) {
     await q.unqueueMessages(db(), chatId);
@@ -185,7 +187,7 @@ async function produceReply(
   asst: Message,
   controller: AbortController,
   history: Message[],
-  o: { forceSearchQuery?: string; forceImage?: boolean; call?: boolean; onUpdate?: (u: TurnUpdate) => void },
+  o: AssistantOpts & { forceImage?: boolean },
 ): Promise<Partial<Message>> {
   const s = settings();
   const keyName = secretFor(s.searchProvider);
@@ -210,7 +212,7 @@ async function produceReply(
     final = { status: 'error', error: 'Image creation is off. Add your ComfyUI URL in Settings.', meta: { errorKind: 'image' } };
   } else {
     const mem = s.memory ? '\n\n' + (await memorySection(db())) : '';
-    const baseSystem = systemPrompt({ custom: s.systemPrompt, date: new Date(), searchEnabled: searchOn, fetchEnabled: s.searchProvider !== 'off', imageEnabled: imageOn, browseEnabled: browseOn, codeEnabled: codeOn, pastChats: s.pastChats, call: !!o.call }) + mem;
+    const baseSystem = systemPrompt({ custom: s.systemPrompt, date: new Date(), searchEnabled: searchOn, fetchEnabled: s.searchProvider !== 'off', imageEnabled: imageOn, browseEnabled: browseOn, codeEnabled: codeOn, pastChats: s.pastChats, manageChats: true, call: !!o.call }) + mem;
     let recalled = '';
     if (s.pastChats) {
       const embeddings = chatEmbeddings(s.embeddingUrl);
@@ -248,7 +250,11 @@ async function produceReply(
       deps: createChatTools({
         settings: s, apiKey, chatId, messageId: asst.id, model: chat?.model, files: userFiles, private: false, call: o.call, forceImage: o.forceImage,
         remember: s.memory ? (fact) => rememberFact(db(), fact, chatId) : null,
-        pastChats: s.pastChats ? async (query, speaker) => formatPastChats(query, await searchPastChats(db(), query, chatId, 8, speaker)) : null,
+        chats: s.pastChats ? {
+          search: async (query, speaker) => formatPastChats(query, await searchPastChats(db(), query, chatId, 8, speaker)),
+          read: (id) => readChat(db(), id),
+          list: (lo) => listChats(db(), { ...lo, excludeChatId: chatId }),
+        } : null,
         imageSources: (args) => { const refs = attached.length ? attached : editSource ? [editSource] : []; const sources = args.edit || mustEdit ? refs : undefined; mustEdit = false; return sources; },
       }),
       onUpdate: (u) => {
