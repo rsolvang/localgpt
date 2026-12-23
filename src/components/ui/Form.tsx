@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react-native';
 import { Children, type ReactNode, useState } from 'react';
 import { Switch as RNSwitch, Text, TextInput, type TextInputProps, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
 import { hx } from '@/lib/haptics';
 import { snappy } from '@/theme/motion';
@@ -50,10 +50,11 @@ export function Group({
   const [open, setOpen] = useState(defaultOpen);
   const turn = useAnimatedStyle(() => ({ transform: [{ rotate: withSpring(open ? '90deg' : '0deg', snappy) }] }), [open]);
   return (
-    <Animated.View layout={LinearTransition.springify().damping(snappy.damping).stiffness(snappy.stiffness)} style={{ marginTop: 12 }}>
+    <Animated.View style={{ marginTop: 12 }}>
       <View style={{ backgroundColor: c.surface, borderRadius: 16, overflow: 'hidden' }}>
         <PressableScale
           to={0.99}
+          bounce={false}
           haptic="tick"
           onPress={() => setOpen((o) => !o)}
           accessibilityRole="button"
@@ -113,7 +114,7 @@ export function Row({
     </View>
   );
   return onPress ? (
-    <PressableScale to={0.99} onPress={onPress} accessibilityRole="button" accessibilityHint={detail}>
+    <PressableScale to={0.99} bounce={false} onPress={onPress} accessibilityRole="button" accessibilityHint={detail}>
       {body}
     </PressableScale>
   ) : (
